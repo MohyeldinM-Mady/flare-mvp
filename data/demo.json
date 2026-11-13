@@ -1,0 +1,38 @@
+[
+  {
+    "id": "demo-01",
+    "title": "Demo polymer film trial",
+    "campaign": "Synthetic demo",
+    "conditions": {
+      "gravity": "microgravity", "oxygenPct": 21, "pressureKpa": 100,
+      "airflowCms": 10, "fuel": "polymer film"
+    },
+    "evidence": [
+      { "text": "In this fictional example, the flame footprint broadened during the recorded observation window.", "locator": "Demo observation 1" }
+    ]
+  },
+  {
+    "id": "demo-02",
+    "title": "Demo fabric trial",
+    "campaign": "Synthetic demo",
+    "conditions": {
+      "gravity": "microgravity", "oxygenPct": 23, "pressureKpa": 95,
+      "airflowCms": 15, "fuel": "fabric"
+    },
+    "evidence": [
+      { "text": "In this fictional example, the visible flame outline varied as the airflow changed.", "locator": "Demo observation 2" }
+    ]
+  },
+  {
+    "id": "demo-03",
+    "title": "Demo ground control trial",
+    "campaign": "Synthetic demo",
+    "conditions": {
+      "gravity": "normal gravity", "oxygenPct": 21, "pressureKpa": 100,
+      "airflowCms": null, "fuel": "polymer film"
+    },
+    "evidence": [
+      { "text": "This fictional ground control record is included for comparison. Airflow was not recorded.", "locator": "Demo observation 3" }
+    ]
+  }
+]
