@@ -15,8 +15,18 @@ test('research mode indexes the included real NASA PSI CSVs', async () => {
   assert.equal(response.status, 200);
   const health = await response.json();
   assert.equal(health.mode, 'research');
-  assert.equal(health.importedCsvFiles, 13);
-  assert.ok(health.records > 10);
+  assert.deepEqual(health.csvFiles, { discovered: 18, parsed: 18, indexed: 18, empty: 0, failed: 0, unsupported: 0 });
+  assert.equal(health.ingestionWarnings, 0);
+  assert.ok(health.records > health.curatedRecords);
+  const diagnostics = await (await fetch(origin + '/api/diagnostics')).json();
+  assert.equal(diagnostics.files.length, 18);
+  assert.ok(diagnostics.files.every((file) => file.status === 'indexed' && file.records > 0));
+});
+test('cited answers from imported tables link the NASA dataset DOI', async () => {
+  const { citations } = await (await post('/api/ask', { question: 'Saffire II silicone sample 2-3' })).json();
+  const sample = citations.find(({ locator }) => /SAFFIRE-2\.csv: Sample 2-3/.test(locator));
+  assert.ok(sample, 'Saffire II sample 2-3 is retrievable');
+  assert.equal(sample.url, 'https://doi.org/10.60555/2chp-m469');
 });
 test('search exposes explanations, ranked results, and source locators', async () => {
   const response = await post('/api/search', { scenario: { fuel: 'n-dodecane', oxygenPct: 21, pressureKpa: 101.325 }, options: { dataTypes: ['experiment'], limit: 5 } });

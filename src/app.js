@@ -100,8 +100,11 @@ export async function createFlareServer({
       const route = url.pathname;
       const params = Object.fromEntries(url.searchParams);
       if (request.method === 'GET' && route === '/api/health') {
-        return json(response, 200, { ok: true, mode, records: repository.records.length,
-          importedCsvFiles: repository.diagnostics.csvFiles, ingestionWarnings: repository.diagnostics.warningCount });
+        const { csv, warningCount, curatedRecords } = repository.diagnostics;
+        return json(response, 200, { ok: true, mode, records: repository.records.length, curatedRecords,
+          csvFiles: { discovered: csv.discovered, parsed: csv.parsed, indexed: csv.indexed, empty: csv.empty,
+            failed: csv.failed, unsupported: csv.unsupported },
+          skippedRows: csv.skippedRows, ingestionWarnings: warningCount });
       }
       if (request.method === 'GET' && route === '/api/diagnostics') {
         return json(response, 200, repository.diagnostics);

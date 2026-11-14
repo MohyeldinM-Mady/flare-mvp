@@ -195,5 +195,21 @@ questionForm.addEventListener('submit', async (event) => {
   }
 });
 
+// The search API needs at least one condition, so start from the catalog summary instead.
+async function loadCatalog() {
+  try {
+    const response = await fetch('/api/catalog');
+    const { mode, experiments, error } = await response.json();
+    if (!response.ok) throw new Error(error ?? 'The catalog could not be loaded.');
+    document.querySelector('#mode').textContent = mode === 'demo' ? 'Demo · Synthetic data' : 'Research catalog';
+    document.querySelector('#coverage').textContent = experiments.length
+      ? `${experiments.length} indexed records. Enter at least one condition to search.`
+      : 'The research catalog is empty.';
+  } catch (error) {
+    document.querySelector('#mode').textContent = 'Catalog unavailable';
+    document.querySelector('#coverage').textContent = error.message;
+  }
+}
+
 renderComparison();
-runSearch({});
+loadCatalog();

@@ -3,8 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseCsv } from '../utils/csv.js';
 import { adaptPsi117 } from '../adapters/psi117.adapter.js';
-import { adaptTestTable } from '../adapters/test-table.adapter.js';
+import { adaptAcme } from '../adapters/acme.adapter.js';
+import { adaptBass } from '../adapters/bass.adapter.js';
+import { adaptSaffire } from '../adapters/saffire.adapter.js';
+import { datasetForPath } from '../config/datasets.config.js';
 import { normalizeFuel, normalizeGravity } from '../utils/normalization.js';
+
+const ADAPTERS = { acme: adaptAcme, bass: adaptBass, saffire: adaptSaffire, psi117: adaptPsi117 };
 
 const defaultDataDir = fileURLToPath(new URL('../../data/', import.meta.url));
 const isHttps = (url) => {
@@ -61,32 +66,69 @@ export async function loadRepository({ mode = 'research', dataDir = defaultDataD
   const curated = JSON.parse(await readFile(file, 'utf8'));
   if (!Array.isArray(curated)) throw new Error(`${file} must contain an array.`);
   const records = curated.map((record) => normalizeCurated(record, mode));
-  const warnings = [];
-  let csvFiles = 0;
-  let csvRows = 0;
-  if (mode === 'research') {
-    const psiDir = path.join(dataDir, 'nasa-psi');
-    const paths = await walkCsv(psiDir);
-    for (const fullPath of paths) {
-      const relativePath = path.relative(dataDir, fullPath).split(path.sep).join('/');
-      try {
-        const rows = parseCsv(await readFile(fullPath, 'utf8'));
-        csvFiles++;
-        csvRows += rows.length;
-        const adapted = relativePath.includes('PSI-117/') ? adaptPsi117(rows, relativePath)
-          : adaptTestTable(rows, relativePath);
-        records.push(...adapted.records);
-        warnings.push(...adapted.warnings);
-      } catch (error) {
-        warnings.push(`Failed to ingest ${relativePath}: ${error.message}`);
-      }
-    }
-  }
+  const files = mode === 'research' ? await ingestCsvFiles(dataDir) : [];
+  for (const file of files) records.push(...file.indexedRecords);
   const byId = new Map();
   for (const record of records) {
     if (byId.has(record.id)) throw new Error(`Duplicate experiment ID ${record.id}.`);
     byId.set(record.id, record);
   }
-  return { mode, records, byId, diagnostics: { csvFiles, csvRows, records: records.length, warnings,
-    warningCount: warnings.length } };
+  return { mode, records, byId, diagnostics: summarizeIngestion(files, records.length, curated.length) };
+}
+
+/**
+ * Import every CSV under data/nasa-psi/ with the adapter registered for its dataset.
+ * Each file reports one status: indexed (≥1 record), empty (parsed, 0 records),
+ * failed (unreadable or malformed) or unsupported (no adapter for its dataset).
+ */
+async function ingestCsvFiles(dataDir) {
+  const psiDir = path.join(dataDir, 'nasa-psi');
+  const paths = await walkCsv(psiDir).catch((error) => { if (error.code === 'ENOENT') return []; throw error; });
+  const files = [];
+  for (const fullPath of paths) {
+    const relativePath = path.relative(dataDir, fullPath).split(path.sep).join('/');
+    const dataset = datasetForPath(relativePath);
+    const file = { path: relativePath, datasetId: dataset?.id ?? null, adapter: dataset?.adapter ?? null,
+      status: 'unsupported', rows: null, records: 0, skippedRows: 0, skipped: [], warnings: [], error: null,
+      indexedRecords: [] };
+    files.push(file);
+    if (!dataset) { file.error = 'No adapter is registered for this dataset.'; continue; }
+    let rows;
+    try { rows = parseCsv(await readFile(fullPath, 'utf8')); }
+    catch (error) { file.status = 'failed'; file.error = `Could not parse CSV: ${error.message}`; continue; }
+    file.rows = rows.length;
+    try {
+      const adapted = ADAPTERS[dataset.adapter](rows, relativePath, dataset);
+      file.indexedRecords = adapted.records;
+      file.records = adapted.records.length;
+      file.skipped = adapted.skipped ?? [];
+      file.skippedRows = file.skipped.length;
+      file.warnings = adapted.warnings;
+      file.status = file.records ? 'indexed' : 'empty';
+    } catch (error) {
+      file.status = 'failed';
+      file.error = `Adapter ${dataset.adapter} failed: ${error.message}`;
+    }
+  }
+  return files;
+}
+
+function summarizeIngestion(files, recordCount, curatedCount) {
+  const count = (status) => files.filter((file) => file.status === status).length;
+  const warnings = files.flatMap((file) => [...file.warnings,
+    ...(file.error ? [`${file.path}: ${file.error}`] : []),
+    ...(file.status === 'empty' ? [`${file.path}: parsed ${file.rows} rows but produced no records.`] : [])]);
+  return {
+    records: recordCount, curatedRecords: curatedCount,
+    csv: {
+      discovered: files.length,
+      parsed: files.filter((file) => file.rows !== null).length,
+      indexed: count('indexed'), empty: count('empty'), failed: count('failed'), unsupported: count('unsupported'),
+      rows: files.reduce((sum, file) => sum + (file.rows ?? 0), 0),
+      skippedRows: files.reduce((sum, file) => sum + file.skippedRows, 0),
+      importedRecords: files.reduce((sum, file) => sum + file.records, 0),
+    },
+    files: files.map(({ indexedRecords, ...file }) => file),
+    warnings, warningCount: warnings.length,
+  };
 }

@@ -36,7 +36,7 @@ function Sidebar({ page, mode }) {
       <a href="https://ntrs.nasa.gov/" target="_blank" rel="noreferrer"><CircleHelp size={16} /> NASA source archive <ArrowUpRight size={13} /></a>
       <div className="catalog-status"><span className="status-dot" /><span>
         <strong>{mode === 'research' ? 'Research catalog' : mode === 'demo' ? 'Demo catalog' : 'Catalog'}</strong>
-        <small>{mode === 'research' ? 'Saffire & BASS-II' : mode === 'demo' ? 'Fictional sample data' : 'Connecting to FLARE'}</small>
+        <small>{mode === 'research' ? 'Curated records + NASA PSI tables' : mode === 'demo' ? 'Fictional sample data' : 'Connecting to FLARE'}</small>
       </span></div>
     </div>
   </aside>;

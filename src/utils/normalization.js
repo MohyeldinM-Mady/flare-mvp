@@ -19,7 +19,25 @@ export function normalizeFuel(value) {
   return text == null || text === '' ? null : text; // No unsupported chemical aliases.
 }
 const pressureFactors = { pa: 0.001, kpa: 1, mpa: 1000, atm: 101.325, bar: 100, psi: 6.894757293 };
-const airflowFactors = { 'cm/s': 1, 'm/s': 100, 'mm/s': 0.1 };
+export const airflowFactors = Object.freeze({ 'cm/s': 1, 'm/s': 100, 'mm/s': 0.1 });
+
+/**
+ * Parse one reported value such as "20", "20 cm/s" or "~ 21.5" from a source table.
+ * Ranges ("21.5 - 21.7", "22.1 to 22.0") and free text return null rather than a guessed scalar.
+ * With `units`, the value is converted using the cell's unit or `defaultUnit` (usually from the header).
+ */
+export function parseReported(text, { units, defaultUnit } = {}) {
+  if (typeof text !== 'string') return null;
+  const match = /^(~)?\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+))\s*([a-zµ%/]+)?$/i.exec(text.trim());
+  if (!match) return null;
+  let factor = 1;
+  if (units) {
+    const unit = (match[3] ?? defaultUnit)?.toLowerCase();
+    if (!unit || !Object.hasOwn(units, unit)) return null;
+    factor = units[unit];
+  } else if (match[3] && match[3] !== '%') return null;
+  return { value: Number(match[2]) * factor, approximate: Boolean(match[1]) };
+}
 const oxygenFactors = { '%': 1, percent: 1, fraction: 100, 'mole fraction': 100 };
 function convert(value, unit, factors, label) {
   const factor = factors[normalizeText(unit)];

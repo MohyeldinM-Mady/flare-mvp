@@ -30,7 +30,8 @@ export function listExperiments(repository, params = {}) {
   const pageSize = positiveInt(params.pageSize, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
   const text = (params.search || '').toLowerCase().trim();
   let matching = repository.records.filter((record) =>
-    (!params.campaign || record.campaign.toLowerCase() === params.campaign.toLowerCase()) &&
+    (!params.campaign || [record.campaign, record.datasetId].some((name) =>
+      name?.toLowerCase() === params.campaign.toLowerCase())) &&
     (!params.dataType || record.dataType === params.dataType) &&
     (!text || `${record.title} ${record.campaign} ${record.conditions.fuel ?? ''}`.toLowerCase().includes(text)));
   matching = [...matching].sort((a, b) => a.id.localeCompare(b.id));
