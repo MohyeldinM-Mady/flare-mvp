@@ -7,6 +7,7 @@ import {
 import horizon from './assets/orbital-horizon.jpg';
 import { api, defaultScenario, download, fieldKeys, fields, formatValue, post } from './data.js';
 import { Analysis, Evidence } from './ResearchTools.jsx';
+import { WeightedScenario } from './WeightedScenario.jsx';
 
 const navigation = [
   ['overview', 'Overview', LayoutGrid],
@@ -177,6 +178,7 @@ export function App() {
   const [catalog, setCatalog] = useState(null);
   const [scenario, setScenario] = useState(defaultScenario);
   const [result, setResult] = useState(null);
+  const [weighted, setWeighted] = useState(null);
   const [selected, setSelected] = useState([]);
   const [record, setRecord] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -221,6 +223,14 @@ export function App() {
       lines.push('', `### ${item.title}`, ...item.evidence.map(({ text, locator, url }) =>
         `- ${text} — ${url ? `[${locator}](${url})` : locator}`));
     });
+    if (weighted) {
+      const { material, gravity_g, o2_pct, pressure_kpa, flow_cm_s } = weighted.scenario;
+      lines.push('', '## Weighted scenario analysis', '',
+        `- ${material} · ${gravity_g} g · ${o2_pct}% O₂ · ${pressure_kpa} kPa · ${flow_cm_s} cm/s`,
+        `- Evidence status: ${weighted.gap.status}`);
+      if (weighted.gap.nearest) lines.push(`- Top comparable result: ${weighted.gap.nearest.title}`);
+      lines.push(...weighted.gap.reasons.map((reason) => `- ${reason}`));
+    }
     download('flare-report.md', lines.join('\n'), 'text/markdown');
   }
 
@@ -247,13 +257,19 @@ export function App() {
         </>}
         {page === 'experiments' && <>
           <div className="page-heading"><div><h1>Experiments</h1><p>Find spacecraft combustion trials by their reported conditions.</p></div>
-            <button className="button secondary" disabled={!catalog} onClick={exportReport}><ArrowDownToLine size={16} /> Export report</button></div>
+            <div className="experiment-actions">
+              <button className="button secondary" disabled={!catalog} onClick={() => {
+                document.getElementById('weighted-scenario').focus();
+              }}><Radar size={16} /> Weighted analysis</button>
+              <button className="button secondary" disabled={!catalog} onClick={exportReport}><ArrowDownToLine size={16} /> Export report</button>
+            </div></div>
           <ScenarioForm scenario={scenario} setScenario={setScenario} busy={busy} records={records} run={search} />
           {searchError && <p className="notice error" role="alert">{searchError}</p>}
           <div className="workspace-grid"><ExperimentTable rows={result?.matches ?? rows} selected={selected}
             toggle={(id) => setSelected((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])}
             inspect={setRecord} /><Coverage records={records} result={result} /></div>
           {selected.length === 2 && <Comparison records={records.filter(({ id }) => selected.includes(id))} />}
+          {catalog && <WeightedScenario catalog={catalog} inspect={setRecord} onResult={setWeighted} />}
         </>}
         {page === 'evidence' && <Evidence mode={catalog?.mode} />}
         {page === 'analysis' && <Analysis />}

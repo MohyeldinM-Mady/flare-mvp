@@ -14,6 +14,7 @@ import cv2
 import pandas as pd
 
 from flare_research import droplets, literature, vision
+from flare_research.scenarios import analyze_scenario
 
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
@@ -23,12 +24,28 @@ def pdf_index(files):
     return literature.build_index()
 
 
-def search_reports(query):
+def generator_model():
+    return os.getenv("FLARE_MODEL") if os.getenv("ANTHROPIC_API_KEY") else None
+
+
+def search_reports(query, generate=False):
     if not 1 <= len(query) <= 500:
         raise ValueError("Enter a question of up to 500 characters.")
     files = tuple((file, file.stat().st_mtime_ns) for file in sorted(literature.PDF_DIR.rglob("*.pdf")))
     index = pdf_index(files)
-    return {"hits": literature.retrieve(index, query), "skipped": index[3]}
+    hits = literature.retrieve(index, query)
+    result = {"hits": hits, "skipped": index[3]}
+    if generate and hits:
+        model = generator_model()
+        if not model:
+            result["generationError"] = "Answer generation is unavailable. The retrieved excerpts are below."
+        else:
+            try:
+                result["answer"] = literature.answer(hits, query, model)
+            except Exception:
+                logging.warning("Anthropic answer generation failed", exc_info=True)
+                result["generationError"] = "Answer generation failed. The retrieved excerpts are below."
+    return result
 
 
 def droplet_datasets():
@@ -104,6 +121,19 @@ class AnalysisHandler(BaseHTTPRequestHandler):
         params = {key: values[0] for key, values in parse_qs(url.query).items()}
         if self.command == "GET" and url.path == "/literature":
             return search_reports(params.get("q", "").strip())
+        if self.command == "GET" and url.path == "/capabilities":
+            return {"citedAnswers": bool(generator_model())}
+        if self.command == "GET" and url.path == "/scenario":
+            return analyze_scenario(params.get("catalog_mode"), params)
+        if self.command == "POST" and url.path == "/literature":
+            length = int(self.headers.get("Content-Length", 0))
+            if not 1 <= length <= 8192:
+                raise ValueError("Enter a question of up to 500 characters.")
+            payload = json.loads(self.rfile.read(length))
+            if (not isinstance(payload, dict) or not isinstance(payload.get("question"), str)
+                    or not isinstance(payload.get("generate", False), bool)):
+                raise ValueError("Provide a question and a boolean generation preference.")
+            return search_reports(payload["question"].strip(), payload.get("generate", False))
         if self.command == "GET" and url.path == "/droplets":
             return droplet_datasets()
         if self.command == "POST" and url.path == "/video":

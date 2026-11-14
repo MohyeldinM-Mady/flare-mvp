@@ -88,8 +88,8 @@ def gap_report(ranked, threshold=GAP_THRESHOLD):
     return {"status": status, "nearest": nearest, "reasons": reasons}
 
 
-def coverage_plot(catalog, query, x, y, threshold=GAP_THRESHOLD):
-    records = catalog.dropna(subset=list(FEATURES))
+def coverage_plot(catalog, query, x, y, threshold=GAP_THRESHOLD, dimensions=tuple(FEATURES)):
+    records = catalog.dropna(subset=list(dimensions))
     if records.empty:
         return None
     axes = [np.geomspace(low, high, 70) if scale == "log" else np.linspace(low, high, 70)
@@ -97,11 +97,13 @@ def coverage_plot(catalog, query, x, y, threshold=GAP_THRESHOLD):
     gx, gy = np.meshgrid(*axes)
     distance = np.full_like(gx, np.inf)
     scenario = {**query, x: gx, y: gy}
+    weights = {field: FEATURES[field][1] for field in dimensions}
+    norm = np.linalg.norm(list(weights.values()))
     for record in records.itertuples(index=False):
         squares = [(weight * (normalize(field, getattr(record, field))
                               - normalize(field, scenario[field]))) ** 2
-                   for field, (_, weight, *_) in FEATURES.items()]
-        distance = np.minimum(distance, np.sqrt(sum(squares)) / WEIGHT_NORM)
+                   for field, weight in weights.items()]
+        distance = np.minimum(distance, np.sqrt(sum(squares)) / norm)
 
     figure, ax = plt.subplots(figsize=(6.5, 4.8), layout="constrained")
     levels = np.linspace(0, max(distance.max(), threshold * 1.5), 12)

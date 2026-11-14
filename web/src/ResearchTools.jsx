@@ -8,6 +8,11 @@ export function Evidence({ mode }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [canGenerate, setCanGenerate] = useState(false);
+  const [generate, setGenerate] = useState(false);
+  useEffect(() => {
+    api('/api/analysis/capabilities').then(({ citedAnswers }) => setCanGenerate(citedAnswers)).catch(() => {});
+  }, []);
   async function search(event) {
     event.preventDefault();
     if (!question.trim()) return;
@@ -19,10 +24,13 @@ export function Evidence({ mode }) {
         const { citations } = await post('/api/ask', { question: question.trim() });
         setResult({ entries: citations });
       } else {
-        const { hits, skipped } = await api(`/api/analysis/literature?${new URLSearchParams({ q: question.trim() })}`);
-        setResult({ entries: hits.map((hit) => ({
+        const { hits, skipped, answer, generationError } = await post('/api/analysis/literature', {
+          question: question.trim(), generate: canGenerate && generate,
+        });
+        setResult({ entries: hits.map((hit, index) => ({
           ...hit, title: hit.source.split('/').pop(), locator: `PDF page ${hit.page}`,
-        })), skipped });
+          number: index + 1,
+        })), skipped, answer, generationError });
       }
     } catch (failure) {
       setError(failure.message);
@@ -42,15 +50,22 @@ export function Evidence({ mode }) {
           <option value="catalog">Experiment catalog</option><option value="reports">NASA PDF reports</option>
         </select></label>
         <button className="button primary" disabled={busy}><Search size={16} /> {busy ? 'Searching…' : 'Find evidence'}</button>
+        {source === 'reports' && (canGenerate
+          ? <label className="generation-opt"><input type="checkbox" checked={generate} disabled={busy}
+              onChange={(event) => setGenerate(event.target.checked)} /> Generate a cited answer with Anthropic
+              <small>Sends the question and retrieved PDF excerpts to Anthropic.</small></label>
+          : <p className="generation-opt muted">Cited answer generation is disabled. Configure the Python analysis service to enable it.</p>)}
       </form>
     </section>
     {error && <p className="notice error" role="alert">{error}</p>}
     {busy && <p className="notice" role="status">{source === 'reports' ? 'Searching reports. The first query builds the PDF index.' : 'Searching the catalog…'}</p>}
     {result && <section className="panel tools-panel"><header className="section-heading"><div><h2>Source excerpts</h2>
       <p role="status">{result.entries.length} results</p></div></header>
+      {result.answer && <article className="citation generated-answer"><h3>AI-generated answer</h3><p>{result.answer}</p></article>}
+      {result.generationError && <p className="notice" role="status">{result.generationError}</p>}
       {!result.entries.length && <p>No relevant observations were found.</p>}
-      {result.entries.map(({ title, text, url, locator }, index) => <article className="citation" key={`${locator}-${index}`}>
-        <h3>{title}</h3><p>{text}</p>{url ? <a href={url} target="_blank" rel="noreferrer">{locator} <ArrowUpRight size={14} /></a> : <small>{locator}</small>}
+      {result.entries.map(({ title, text, url, locator, number }, index) => <article className="citation" key={`${locator}-${index}`}>
+        <h3>{number && `[${number}] `}{title}</h3><p>{text}</p>{url ? <a href={url} target="_blank" rel="noreferrer">{locator} <ArrowUpRight size={14} /></a> : <small>{locator}</small>}
       </article>)}
       {result.skipped?.length > 0 && <details className="notice"><summary>{result.skipped.length} report pages could not be indexed</summary>
         <ul>{result.skipped.map((item) => <li key={item}>{item}</li>)}</ul></details>}

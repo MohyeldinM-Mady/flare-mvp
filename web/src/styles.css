@@ -122,6 +122,21 @@ progress::-webkit-progress-value { background: linear-gradient(90deg, #7769dc, #
 .page-heading h1 { font: 660 clamp(35px, 5vw, 50px)/1.05 var(--display); letter-spacing: -.059em; }
 .page-heading p { color: var(--muted); font-size: 14px; margin-top: 7px; }
 .scenario { margin-bottom: 14px; }
+.weighted-panel { margin-top: 14px; }
+.experiment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 12px 0; }
+.weighted-results .workspace-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); }
+.weighted-table .section-heading { padding-inline: 17px; }
+.gap-status { text-transform: capitalize; }
+.gap-map { padding: 14px; }
+.gap-map figcaption { display: grid; gap: 4px; }
+.gap-map img { display: block; width: 100%; height: auto; margin: 10px 0; }
+.gap-map small, .gap-map p { color: var(--muted); font-size: 12px; }
+.gap-map p { margin: 12px 0; }
+.generation-opt { grid-column: 1 / -1; font-size: 12px; }
+label.generation-opt { display: flex; align-items: center; flex-wrap: wrap; }
+.generation-opt small { color: var(--muted); }
+.generated-answer p { white-space: pre-wrap; }
 .scenario form { padding: 0 17px 16px; }
 .filter-grid, .tool-inputs, .evidence-form { display: grid; gap: 12px; min-width: 0; }
 .filter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }

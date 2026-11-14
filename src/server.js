@@ -77,9 +77,10 @@ export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo')
         const { question } = await readJson(request);
         return json(response, 200, { catalogMode: mode, ...retrieveEvidence(catalog, question) });
       }
-      if ((request.method === 'GET' && ['/api/analysis/literature', '/api/analysis/droplets'].includes(path))
-        || (request.method === 'POST' && path === '/api/analysis/video')) {
-        return proxyAnalysis(request, response);
+      if ((request.method === 'GET' && ['/api/analysis/literature', '/api/analysis/droplets',
+        '/api/analysis/capabilities', '/api/analysis/scenario'].includes(path))
+        || (request.method === 'POST' && ['/api/analysis/video', '/api/analysis/literature'].includes(path))) {
+        return proxyAnalysis(request, response, path, mode);
       }
       if (request.method === 'GET' && await serveBuild(path, response)) return;
       if (request.method === 'GET' && Object.hasOwn(assets, path)) {

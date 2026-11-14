@@ -20,14 +20,14 @@ Open [http://localhost:3000](http://localhost:3000). For frontend development, l
 
 The default demo uses three explicitly fictional records in `data/demo.json`. For the NASA research catalog, run `FLARE_MODE=research npm start` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm start`.
 
-For PDF search, PSI-117 droplet fitting, and video analysis in the React workspace, install the Python dependencies and run the analysis service in a separate terminal:
+For weighted matching, gap maps, PDF search, PSI-117 droplet fitting, and video analysis in the React workspace, install the Python dependencies and run the analysis service in a separate terminal:
 
 ```sh
 python -m pip install -r requirements-research.txt
 npm run start:analysis
 ```
 
-Use the same `FLARE_ANALYSIS_PORT` setting for both services if you override the default port 3001. The workspace’s report search returns cited excerpts. Video analysis accepts clips up to 50 MB and analyzes up to 300 sampled frames. The Python service listens on loopback for local development.
+Use the same `FLARE_ANALYSIS_PORT` setting for both services if you override the default port 3001. The Experiments page includes weighted matching and a gap map. The atmospheric map uses oxygen, pressure, and airflow because the curated flight records lack measured numeric gravity. Set `ANTHROPIC_API_KEY` and `FLARE_MODEL` on the Python service to enable optional cited answer generation in Evidence Search. Users opt in before sending the question and retrieved PDF excerpts to Anthropic. Video analysis accepts clips up to 50 MB and analyzes up to 300 sampled frames. The Python service listens on loopback for local development.
 
 The overview photograph was taken aboard the ISS by the Expedition 66 crew. [NASA Earth Observatory · ISS066-E-86970](https://science.nasa.gov/earth/earth-observatory/earths-limb-with-a-crescent-moon-150240/)
 
