@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { InputError, loadCatalog, retrieveEvidence, searchCatalog } from './catalog.js';
+import { proxyAnalysis } from './analysis-proxy.js';
 
 const assets = {
   '/': ['index.html', 'text/html'],
@@ -9,6 +10,31 @@ const assets = {
   '/fields.js': ['fields.js', 'text/javascript'],
   '/styles.css': ['styles.css', 'text/css'],
 };
+
+const builtTypes = {
+  css: 'text/css',
+  js: 'text/javascript',
+  jpg: 'image/jpeg',
+  woff2: 'font/woff2',
+};
+
+async function serveBuild(path, response) {
+  const asset = /^\/assets\/[\w.-]+\.(css|js|jpg|woff2)$/.exec(path);
+  if (path !== '/' && !asset) return false;
+  const name = asset ? path.slice(1) : 'index.html';
+  try {
+    const content = await readFile(new URL(`../dist/${name}`, import.meta.url));
+    response.writeHead(200, {
+      'Content-Type': asset ? builtTypes[asset[1]] : 'text/html; charset=utf-8',
+      'Cache-Control': asset ? 'public, max-age=31536000, immutable' : 'no-cache',
+    });
+    response.end(content);
+    return true;
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return false;
+  }
+}
 
 function json(response, status, content) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -51,6 +77,11 @@ export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo')
         const { question } = await readJson(request);
         return json(response, 200, { catalogMode: mode, ...retrieveEvidence(catalog, question) });
       }
+      if ((request.method === 'GET' && ['/api/analysis/literature', '/api/analysis/droplets'].includes(path))
+        || (request.method === 'POST' && path === '/api/analysis/video')) {
+        return proxyAnalysis(request, response);
+      }
+      if (request.method === 'GET' && await serveBuild(path, response)) return;
       if (request.method === 'GET' && Object.hasOwn(assets, path)) {
         const [file, type] = assets[path];
         const content = await readFile(new URL(`../public/${file}`, import.meta.url));

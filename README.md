@@ -8,19 +8,32 @@ FLARE helps researchers explore spacecraft combustion experiments, compare repor
 
 ## Run locally
 
-Requires Node.js 22 or newer. The starter has no dependencies to install.
+Requires Node.js 22.12 or newer. Build the React and Vite workspace and start the Node server:
 
 ```sh
-npm run dev
+npm ci
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Run `npm test` for API and catalog checks.
+Open [http://localhost:3000](http://localhost:3000). For frontend development, leave Node running and start `npm run dev:ui` in a second terminal. Vite prints its development URL and proxies API requests to the Node server on port 3000. Run `npm test` for API and catalog checks.
 
-The default demo uses three explicitly fictional records in `data/demo.json`. For the NASA research catalog, run `FLARE_MODE=research npm run dev` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm run dev`.
+The default demo uses three explicitly fictional records in `data/demo.json`. For the NASA research catalog, run `FLARE_MODE=research npm start` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm start`.
+
+For PDF search, PSI-117 droplet fitting, and video analysis in the React workspace, install the Python dependencies and run the analysis service in a separate terminal:
+
+```sh
+python -m pip install -r requirements-research.txt
+npm run start:analysis
+```
+
+Use the same `FLARE_ANALYSIS_PORT` setting for both services if you override the default port 3001. The workspace’s report search returns cited excerpts. Video analysis accepts clips up to 50 MB and analyzes up to 300 sampled frames. The Python service listens on loopback for local development.
+
+The overview photograph was taken aboard the ISS by the Expedition 66 crew. [NASA Earth Observatory · ISS066-E-86970](https://science.nasa.gov/earth/earth-observatory/earths-limb-with-a-crescent-moon-150240/)
 
 ## Research tools
 
-To run the Streamlit dashboard linked from the Node dashboard, install its Python dependencies and start it on port 8501:
+To run the standalone Streamlit research dashboard, install its Python dependencies and start it on port 8501:
 
 ```sh
 python -m pip install -r requirements-research.txt

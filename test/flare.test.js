@@ -20,7 +20,16 @@ function post(path, payload) {
 }
 
 test('dashboard and active catalog are served together', async () => {
-  assert.match(await (await fetch(origin)).text(), /Combustion research dashboard/);
+  const page = await fetch(origin);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<title>FLARE/);
+  const bundle = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+  if (bundle) {
+    const asset = await fetch(origin + bundle);
+    assert.equal(asset.status, 200);
+    assert.match(asset.headers.get('content-type'), /javascript/);
+  }
   const { mode, experiments } = await (await fetch(origin + '/api/catalog')).json();
   assert.equal(mode, 'demo');
   assert.equal(experiments.length, 3);
