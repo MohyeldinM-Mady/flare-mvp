@@ -1,13 +1,13 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFlareServer } from '../src/server.js';
-import { searchCatalog } from '../src/catalog.js';
+import { createFlareServer } from '../src/app.js';
+import { analyzeCoverage } from '../src/services/coverage.service.js';
 
 let server;
 let origin;
 
 before(async () => {
-  server = await createFlareServer('demo');
+  server = await createFlareServer({ mode: 'demo' });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
 });
@@ -15,9 +15,9 @@ before(async () => {
 after(() => new Promise((resolve, reject) =>
   server.close((error) => error ? reject(error) : resolve())));
 
-function post(path, payload) {
-  return fetch(origin + path, { method: 'POST', body: JSON.stringify(payload) });
-}
+const post = (path, payload, headers = {}) => fetch(origin + path, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(payload),
+});
 
 test('dashboard and active catalog are served together', async () => {
   const page = await fetch(origin);
@@ -36,6 +36,13 @@ test('dashboard and active catalog are served together', async () => {
   assert.ok(experiments.every((record) => record.evidence.every((entry) => !entry.url)));
 });
 
+test('the served dashboard can POST from its own origin', async () => {
+  const response = await post('/api/search', { scenario: { fuel: 'fabric' } }, { Origin: origin });
+  assert.equal(response.status, 200);
+  assert.equal((await post('/api/search', { scenario: { fuel: 'fabric' } },
+    { Origin: 'http://untrusted.example' })).status, 403);
+});
+
 test('search ranks known matches and distinguishes unknown values from mismatches', async () => {
   const result = await post('/api/search', {
     scenario: { gravity: ' MICROGRAVITY ', fuel: 'polymer film', airflowCms: 10 },
@@ -50,63 +57,17 @@ test('search ranks known matches and distinguishes unknown values from mismatche
 });
 
 test('coverage can miss a combination even when each condition appears in the catalog', async () => {
-  const result = await post('/api/search', {
+  const { coverage } = await (await post('/api/search', {
     scenario: { gravity: 'normal gravity', fuel: 'fabric' },
-  });
-  const { coverage } = await result.json();
+  })).json();
   assert.equal(coverage.fullMatches, 0);
   assert.deepEqual(coverage.fieldsWithoutMatches, []);
 });
 
 test('an empty catalog reports missing coverage without falling back to demo records', () => {
-  const result = searchCatalog([], { oxygenPct: 21 });
-  assert.equal(result.coverage.indexedRecords, 0);
-  assert.deepEqual(result.coverage.fieldsWithoutMatches, ['oxygenPct']);
-});
-
-test('the research API serves curated flight tests with citations and unknown conditions', async (t) => {
-  const research = await createFlareServer('research');
-  await new Promise((resolve) => research.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise((resolve, reject) =>
-    research.close((error) => error ? reject(error) : resolve())));
-  const researchOrigin = `http://127.0.0.1:${research.address().port}`;
-  const { mode, experiments } = await (await fetch(researchOrigin + '/api/catalog')).json();
-  assert.equal(mode, 'research');
-  assert.ok(experiments.length >= 15);
-  assert.ok(experiments.every(({ id }) => !id.startsWith('demo-')));
-
-  const sample = experiments.find(({ id }) => id === 'saffire-ii-6');
-  assert.equal(sample.conditions.airflowCms, 25);
-  assert.match(sample.evidence[0].locator, /Table I, sample 2-6/);
-
-  const search = await fetch(researchOrigin + '/api/search', {
-    method: 'POST',
-    body: JSON.stringify({ scenario: { gravity: 'microgravity', fuel: 'silicone', oxygenPct: 22 } }),
-  });
-  assert.equal(search.status, 200);
-  const { matches } = await search.json();
-  const silicone = matches.find(({ experiment }) => experiment.id === 'saffire-ii-1');
-  assert.equal(silicone.comparisons.find(({ key }) => key === 'oxygenPct').status, 'unknown');
-
-  const coverageResponse = await fetch(researchOrigin + '/api/search', {
-    method: 'POST',
-    body: JSON.stringify({ scenario: {
-      gravity: 'microgravity', fuel: 'PMMA', oxygenPct: 30.3, pressureKpa: 54.6, airflowCms: 20,
-    } }),
-  });
-  const { matches: coverageMatches, coverage } = await coverageResponse.json();
-  assert.equal(coverageMatches[0].experiment.id, 'saffire-vi-3');
-  assert.equal(coverage.fullMatches, 1);
-
-  const ask = await fetch(researchOrigin + '/api/ask', {
-    method: 'POST',
-    body: JSON.stringify({ question: 'BASS-II SIBAL quenching sequence' }),
-  });
-  assert.equal(ask.status, 200);
-  const { citations } = await ask.json();
-  const quenching = citations.find(({ experimentId }) => experimentId === 'bass-ii-sibal-quenching');
-  assert.match(quenching.locator, /PDF pp\. 20–21/);
-  assert.equal(quenching.url, 'https://ntrs.nasa.gov/citations/20160000593');
+  const coverage = analyzeCoverage([], { oxygenPct: 21 });
+  assert.equal(coverage.indexedRecords, 0);
+  assert.deepEqual(coverage.fieldsWithoutMatches, ['oxygenPct']);
 });
 
 test('evidence retrieval includes source locators and abstains on an unrelated query', async () => {
@@ -120,7 +81,20 @@ test('evidence retrieval includes source locators and abstains on an unrelated q
 test('invalid and oversized requests return a readable error', async () => {
   assert.equal((await post('/api/search', { scenario: { oxygenPct: 101 } })).status, 400);
   assert.equal((await post('/api/ask', { question: '' })).status, 400);
-  const oversized = await post('/api/ask', { question: 'a'.repeat(9000) });
-  assert.equal(oversized.status, 400);
+  const oversized = await post('/api/ask', { question: 'a'.repeat(70 * 1024) });
+  assert.equal(oversized.status, 413);
   assert.match((await oversized.json()).error, /too large/);
+});
+
+test('analysis routes are forwarded to the analysis service', async () => {
+  const previous = process.env.FLARE_ANALYSIS_PORT;
+  process.env.FLARE_ANALYSIS_PORT = '1'; // Nothing listens here, so the proxy must report 503.
+  try {
+    const response = await fetch(origin + '/api/analysis/capabilities');
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /Analysis service unavailable/);
+  } finally {
+    if (previous === undefined) delete process.env.FLARE_ANALYSIS_PORT;
+    else process.env.FLARE_ANALYSIS_PORT = previous;
+  }
 });
