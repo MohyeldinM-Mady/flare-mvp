@@ -22,7 +22,7 @@ VIDEO_DIR = DATA / "videos"
 def scenario_form(catalog):
     with st.sidebar:
         st.header("Scenario")
-        materials = sorted(set(catalog["material"].dropna()) | {"fabric", "polymer film"})
+        materials = sorted(set(catalog["material"].dropna())) or ["fabric", "polymer film"]
         material = st.selectbox("Fuel material", materials, accept_new_options=True)
         gravity = st.select_slider("Gravity (g)", [1e-6, 1e-3, 0.01, 0.16, 0.38, 1.0],
                                    format_func=lambda value: f"{value:g}")

@@ -1,1 +1,307 @@
-[]
+[
+  {
+    "id": "saffire-i-1",
+    "title": "Saffire I-1 cotton–fiberglass, concurrent flow",
+    "campaign": "Saffire I",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 21.7,
+      "pressureKpa": 100,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The cotton–fiberglass flame advanced at an average of 1.8 mm/s in concurrent flow. The estimated oxygen concentration declined from 21.7% to 21.5%.",
+        "locator": "PDF p. 29, Table I, sample 1-1",
+        "url": "https://ntrs.nasa.gov/citations/20170008805"
+      },
+      {
+        "text": "The comparison table lists 100 kPa and a 4 cm steady flame length for this run.",
+        "locator": "PDF p. 8, Table 2, sample I-1",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-i-2",
+    "title": "Saffire I-2 cotton–fiberglass, opposed flow",
+    "campaign": "Saffire I",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 21.5,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The opposed-flow test used the fabric remaining after the concurrent burn. The flame averaged 1.3 mm/s over roughly 10 cm. The table estimates oxygen at about 21.5%.",
+        "locator": "PDF pp. 14, 21 and 29, Table I, sample 1-2",
+        "url": "https://ntrs.nasa.gov/citations/20170008805"
+      }
+    ]
+  },
+  {
+    "id": "saffire-ii-1",
+    "title": "Saffire II-1 silicone sheet, concurrent flow",
+    "campaign": "Saffire II",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "silicone",
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The 0.27 mm silicone sheet showed negligible burn length in microgravity. The presentation estimates about 22.1% oxygen.",
+        "locator": "PDF p. 29, Table I, sample 2-1",
+        "url": "https://ntrs.nasa.gov/citations/20170008805"
+      },
+      {
+        "text": "The NASA PSI experimental table instead lists about 21.5% oxygen for silicone sample 2-1.",
+        "locator": "PSI-99_Experimental table_SAFFIRE-2.csv, sample 2-1",
+        "url": "https://psi.nasa.gov/physci/repo/data/investigations/PSI-99"
+      }
+    ]
+  },
+  {
+    "id": "saffire-ii-5",
+    "title": "Saffire II-5 narrow cotton–fiberglass, concurrent flow",
+    "campaign": "Saffire II",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 22.1,
+      "pressureKpa": 100,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The 5 cm wide SIBAL specimen burned along its 29 cm length at an average rate of 2.1 mm/s. Oxygen was approximately 22.1%.",
+        "locator": "PDF p. 29, Table I, sample 2-5",
+        "url": "https://ntrs.nasa.gov/citations/20170008805"
+      },
+      {
+        "text": "The report tabulates an ambient pressure of 100 kPa and a steady flame length of 4 cm.",
+        "locator": "PDF p. 8, Table 2, sample II-5",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-ii-6",
+    "title": "Saffire II-6 narrow cotton–fiberglass, higher concurrent flow",
+    "campaign": "Saffire II",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 22.1,
+      "pressureKpa": 100,
+      "airflowCms": 25
+    },
+    "evidence": [
+      {
+        "text": "The 5 cm wide SIBAL specimen burned along its 29 cm length at an average rate of 2.6 mm/s. The investigators list 25 cm/s airflow and about 22.1% oxygen.",
+        "locator": "PDF pp. 9 and 29, Table I, sample 2-6",
+        "url": "https://ntrs.nasa.gov/citations/20170008805"
+      },
+      {
+        "text": "The report lists 100 kPa and a steady flame length of 5 cm.",
+        "locator": "PDF p. 8, Table 2, sample II-6",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-iii-1",
+    "title": "Saffire III-1 cotton–fiberglass, concurrent flow",
+    "campaign": "Saffire III",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 21.2,
+      "pressureKpa": 100,
+      "airflowCms": 25
+    },
+    "evidence": [
+      {
+        "text": "The investigators report 25 cm/s airflow and an estimated oxygen decrease from 21.2% to 21.0%. The concurrent flame advanced at an average of 2.3 mm/s.",
+        "locator": "Slides 30–31, Table 1, sample III-1",
+        "url": "https://ntrs.nasa.gov/api/citations/20180005168/downloads/20180005168.pdf"
+      },
+      {
+        "text": "The comparison table lists 100 kPa and a 5 cm steady flame length.",
+        "locator": "PDF p. 8, Table 2, sample III-1",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-iii-2",
+    "title": "Saffire III-2 cotton–fiberglass, opposed flow",
+    "campaign": "Saffire III",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 21.2,
+      "airflowCms": 25
+    },
+    "evidence": [
+      {
+        "text": "The opposed flame traveled roughly 10 cm at an average of 0.98 mm/s. The table reports 25 cm/s airflow and an estimated oxygen range from 21.2% to 21.0%.",
+        "locator": "Slides 30–31, Table 1, sample III-2",
+        "url": "https://ntrs.nasa.gov/api/citations/20180005168/downloads/20180005168.pdf"
+      }
+    ]
+  },
+  {
+    "id": "saffire-iv-1",
+    "title": "Saffire IV-1 cotton–fiberglass, concurrent flow",
+    "campaign": "Saffire IV",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 22,
+      "pressureKpa": 100,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The 50 cm long SIBAL cloth reached a steady flame length of 8.5 cm in the 30 cm high duct. Table 1 lists 100 kPa, 22.0 mol% oxygen and concurrent airflow of 20 cm/s.",
+        "locator": "PDF pp. 3 and 8, Tables 1 and 2, sample IV-1",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-iv-2",
+    "title": "Saffire IV-2 two-sided PMMA, concurrent flow",
+    "campaign": "Saffire IV",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "PMMA",
+      "oxygenPct": 22,
+      "pressureKpa": 100,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The two-sided PMMA flame remained near the leading edge of the slab and reached a length of 9.5 cm after 400 s. The test table lists 100 kPa, 22.0 mol% oxygen and concurrent airflow of 20 cm/s.",
+        "locator": "PDF pp. 3 and 8–9, Table 1 and §III.D, sample IV-2",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-v-2",
+    "title": "Saffire V-2 cotton jersey, reduced pressure",
+    "campaign": "Saffire V",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "cotton jersey",
+      "oxygenPct": 26.2,
+      "pressureKpa": 70.7,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The cotton jersey reached a steady flame length of 10 cm. Table 1 lists 70.7 kPa, 26.2 mol% oxygen and 20 cm/s concurrent flow.",
+        "locator": "PDF pp. 3 and 8, Tables 1 and 2, sample V-2",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-v-3",
+    "title": "Saffire V-3 one-sided PMMA, reduced pressure",
+    "campaign": "Saffire V",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "PMMA",
+      "oxygenPct": 25.4,
+      "pressureKpa": 71.3,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The one-sided PMMA flame reached 11 cm after 450 s and stayed near the leading edge. Table 1 lists 71.3 kPa, 25.4 mol% oxygen and 20 cm/s concurrent flow.",
+        "locator": "PDF pp. 3 and 8–9, Table 1 and §III.D, sample V-3",
+        "url": "https://ntrs.nasa.gov/citations/20210011521"
+      }
+    ]
+  },
+  {
+    "id": "saffire-vi-2",
+    "title": "Saffire VI-2 cotton–fiberglass, reduced pressure",
+    "campaign": "Saffire VI",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 31,
+      "pressureKpa": 54.1,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The SIBAL flame reached a steady size and spread rate early in the test. Table 1 lists 54.1 kPa, 31.0 mol% oxygen and 20 cm/s concurrent flow.",
+        "locator": "PDF pp. 3–4, Table 1 and §III, sample VI-2",
+        "url": "https://ntrs.nasa.gov/citations/20240002981"
+      }
+    ]
+  },
+  {
+    "id": "saffire-vi-3",
+    "title": "Saffire VI-3 two-sided PMMA, reduced pressure",
+    "campaign": "Saffire VI",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "PMMA",
+      "oxygenPct": 30.3,
+      "pressureKpa": 54.6,
+      "airflowCms": 20
+    },
+    "evidence": [
+      {
+        "text": "The report describes growth on the two-sided PMMA slab until the airflow was reduced. Table 1 lists 54.6 kPa, 30.3 mol% oxygen and 20 cm/s concurrent flow for the initial test conditions.",
+        "locator": "PDF pp. 3–4, Table 1 and §III, sample VI-3",
+        "url": "https://ntrs.nasa.gov/citations/20240002981"
+      }
+    ]
+  },
+  {
+    "id": "bass-ii-pmma-figure-2-7",
+    "title": "BASS-II PMMA film, opposed flow",
+    "campaign": "BASS-II",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "PMMA",
+      "oxygenPct": 20.7,
+      "pressureKpa": 101.325,
+      "airflowCms": 2.5
+    },
+    "evidence": [
+      {
+        "text": "Figure 2.7 shows flame spread over a 100 µm PMMA film aboard the ISS, with 20.7% oxygen, 1 atm and 2.5 cm/s opposed flow. The images were used to track the flame front.",
+        "locator": "Printed p. 22 (PDF p. 30), §2.2.4 and Figure 2.7",
+        "url": "https://ntrs.nasa.gov/citations/20210011385"
+      }
+    ]
+  },
+  {
+    "id": "bass-ii-sibal-quenching",
+    "title": "BASS-II cotton–fiberglass, quenching sequence",
+    "campaign": "BASS-II",
+    "conditions": {
+      "gravity": "microgravity",
+      "fuel": "SIBAL",
+      "oxygenPct": 18.7,
+      "pressureKpa": 101.325
+    },
+    "evidence": [
+      {
+        "text": "The ISS sequence shows quenching on a 2.2 cm wide SIBAL sample at 18.7% oxygen and 1 atm. Airflow changed during the run, from 5 to 2.2 cm/s.",
+        "locator": "PDF pp. 20–21, Growth and Extinction Limit, quenching sequence",
+        "url": "https://ntrs.nasa.gov/citations/20160000593"
+      }
+    ]
+  }
+]

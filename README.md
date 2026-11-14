@@ -16,7 +16,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). Run `npm test` for API and catalog checks.
 
-The default demo uses three explicitly fictional records in `data/demo.json`. For the research catalog, run `FLARE_MODE=research npm run dev` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm run dev`. The research catalog starts empty.
+The default demo uses three explicitly fictional records in `data/demo.json`. For the NASA research catalog, run `FLARE_MODE=research npm run dev` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm run dev`.
 
 ## Research tools
 
@@ -37,7 +37,7 @@ Open [the research dashboard](http://localhost:8501/). It reads the same demo an
 
 | Workstream | Starter | Hackathon deliverable |
 | --- | --- | --- |
-| Research / data | Validated JSON catalog and synthetic fixtures | Curate roughly 8–15 experiments as source material allows. Start with Saffire and BASS, record primary links and page/table/timestamp locators, and leave unreported values blank. |
+| Research / data | 15 curated Saffire and BASS-II records with primary citations | Add runs from other campaigns as source material allows. |
 | Search | Scenario validation, ranked results and per-field reasons | Review numeric tolerances and normalize source terminology with the research team. |
 | Cited Q&A | Keyword retrieval with labeled excerpts and source metadata | Add document ingestion and generation over retrieved evidence. Preserve locators and abstain when evidence is insufficient. |
 | Dashboard | Scenario form, ranked results, two-record comparison and evidence panel | Add study-specific measurements, plots and report export as data becomes available. |
@@ -55,6 +55,10 @@ Each entry in `data/catalog.json` needs a unique `id`, a `title`, a `campaign`, 
 | `pressureKpa` | kPa |
 | `airflowCms` | cm/s |
 | `fuel` | Consistent material name |
+
+The initial research catalog covers selected Saffire I–VI and BASS-II flight tests. SIBAL is the cotton–fiberglass fabric used in both programs. Where a report gives a start and end oxygen concentration, the searchable value is the starting concentration and the evidence retains the reported range. BASS-II pressures reported as 1 atm are stored as 101.325 kPa. The sources describe the flight tests as microgravity without specifying a measured acceleration for each run.
+
+The NASA PSI-99 table lists 20 cm/s for Saffire II-6, and PSI-100 lists 30 cm/s for both Saffire III burns. The catalog uses the investigators’ reported 25 cm/s for those tests. The conflicting oxygen estimates for Saffire II-1 are kept in its evidence and the searchable oxygen field is omitted. The BASS-II SIBAL quenching sequence also omits a single searchable airflow value because the experiment varied airflow during the run. [NASA PSI tables](data/nasa-psi/README.md), [Saffire I–II results](https://ntrs.nasa.gov/citations/20170008805), [Saffire I–III results](https://doi.org/10.1016/j.combustflame.2018.10.012)
 
 ### API
 
