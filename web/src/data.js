@@ -5,8 +5,21 @@ export const fieldKeys = ['gravity', 'fuel', 'oxygenPct', 'pressureKpa', 'airflo
 export const defaultScenario = { gravity: 'microgravity' };
 export const units = { oxygenPct: '%', pressureKpa: ' kPa', airflowCms: ' cm/s' };
 
+const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+const fuelNames = { pmma: 'PMMA', sibal: 'SIBAL', nomex: 'Nomex', ultem: 'Ultem', 'japan wax': 'Japan wax' };
+
+/** Display name for a normalized (lowercase) fuel: acronyms, brands and formulas such as C2H4. */
+export function displayFuel(fuel) {
+  if (fuel == null) return fuel;
+  const name = String(fuel);
+  if (Object.hasOwn(fuelNames, name.toLowerCase())) return fuelNames[name.toLowerCase()];
+  return /^(?:[a-z]\d*)+$/i.test(name) && /\d/.test(name) ? name.toUpperCase() : name;
+}
+
 export function formatValue(key, value) {
-  return value == null ? '—' : typeof value === 'number' ? `${value}${units[key] ?? ''}` : value;
+  if (value == null) return '—';
+  if (key === 'fuel') return displayFuel(value);
+  return typeof value === 'number' ? `${numberFormat.format(value)}${units[key] ?? ''}` : value;
 }
 
 export async function api(path, options) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowUpRight, BookOpen, Droplet, Film, Search } from 'lucide-react';
 import { api, download, post } from './data.js';
 
@@ -73,34 +73,61 @@ export function Evidence({ mode }) {
   </>;
 }
 
+/** Round axis bounds and ticks (steps of 1, 2, 2.5 or 5 × 10ⁿ) covering [min, max]. */
+function niceScale(min, max, count) {
+  if (min === max) { min -= 1; max += 1; }
+  const raw = (max - min) / Math.max(count - 1, 1);
+  const magnitude = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((value) => value >= raw);
+  const low = Math.floor(min / step) * step;
+  const high = Math.ceil(max / step) * step;
+  const ticks = [];
+  for (let value = low; value <= high + step / 2; value += step) ticks.push(Number(value.toPrecision(12)));
+  return { low, high, ticks };
+}
+
+/** Track an element's content width so the SVG can be drawn 1:1 and its text never scales. */
+function useWidth(fallback = 640) {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(fallback);
+  useLayoutEffect(() => {
+    if (!ref.current) return undefined;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(260, Math.round(entry.contentRect.width))));
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+const tickFormat = new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4 });
+
 function Plot({ points, label, xLabel, yLabel }) {
+  const [frame, width] = useWidth();
   const rows = points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
   if (!rows.length) return <p>No measurements available.</p>;
-  const xs = rows.map(([x]) => x);
-  const ys = rows.map(([, y]) => y);
-  const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)];
-  const [yMin, yMax] = [Math.min(...ys), Math.max(...ys)];
-  const width = 640;
-  const height = 240;
-  const xPos = (x) => 66 + (x - xMin) / (xMax - xMin || 1) * 548;
-  const yPos = (y) => 187 - (y - yMin) / (yMax - yMin || 1) * 163;
-  const tick = (value) => new Intl.NumberFormat(undefined, { maximumSignificantDigits: 4 }).format(value);
+  const height = width < 480 ? 220 : 280;
+  const margin = { top: 26, right: 14, bottom: 46, left: 54 };
+  const plotWidth = width - margin.left - margin.right;
+  const plotHeight = height - margin.top - margin.bottom;
+  const xScale = niceScale(Math.min(...rows.map(([x]) => x)), Math.max(...rows.map(([x]) => x)), width < 480 ? 4 : 7);
+  const yScale = niceScale(Math.min(...rows.map(([, y]) => y)), Math.max(...rows.map(([, y]) => y)), 5);
+  const xPos = (x) => margin.left + (x - xScale.low) / (xScale.high - xScale.low) * plotWidth;
+  const yPos = (y) => margin.top + plotHeight - (y - yScale.low) / (yScale.high - yScale.low) * plotHeight;
   return <figure className="plot">
     <figcaption>{label}</figcaption>
-    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} by ${xLabel}; ${rows.length} measurements`}>
-      {[0, 1, 2, 3, 4].map((i) => {
-        const y = 187 - i * 163 / 4;
-        const x = 66 + i * 548 / 4;
-        return <g key={i}><line x1="66" x2="614" y1={y} y2={y} />
-          <text x="56" y={y + 4} textAnchor="end">{tick(yMin + i * (yMax - yMin) / 4)}</text>
-          <text x={x} y="207" textAnchor="middle">{tick(xMin + i * (xMax - xMin) / 4)}</text>
-        </g>;
-      })}
-      <polyline points={rows.map(([x, y]) => `${xPos(x)},${yPos(y)}`).join(' ')} />
-      {rows.length === 1 && <circle cx={xPos(xMin)} cy={yPos(yMin)} r="4" />}
-      <text x="340" y="231" textAnchor="middle">{xLabel}</text>
-      <text x="66" y="14">{yLabel}</text>
-    </svg>
+    <div ref={frame} className="plot-frame">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${yLabel} by ${xLabel}; ${rows.length} measurements`}>
+        {yScale.ticks.map((value) => <g key={`y${value}`}>
+          <line x1={margin.left} x2={width - margin.right} y1={yPos(value)} y2={yPos(value)} />
+          <text x={margin.left - 8} y={yPos(value) + 4} textAnchor="end">{tickFormat.format(value)}</text>
+        </g>)}
+        {xScale.ticks.map((value) => <text key={`x${value}`} x={xPos(value)} y={height - margin.bottom + 18} textAnchor="middle">{tickFormat.format(value)}</text>)}
+        <polyline points={rows.map(([x, y]) => `${xPos(x)},${yPos(y)}`).join(' ')} />
+        {rows.length === 1 && <circle cx={xPos(rows[0][0])} cy={yPos(rows[0][1])} r="4" />}
+        <text className="axis-label" x={margin.left + plotWidth / 2} y={height - 8} textAnchor="middle">{xLabel}</text>
+        <text className="axis-label" x={margin.left} y={14}>{yLabel}</text>
+      </svg>
+    </div>
   </figure>;
 }
 

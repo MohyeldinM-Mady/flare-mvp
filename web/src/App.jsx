@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowDownToLine, ArrowRight, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronDown,
+  ArrowDownToLine, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronDown,
   CircleHelp, Database, FlaskConical, Flame, LayoutGrid, Orbit, Radar, Search,
   SlidersHorizontal, X,
 } from 'lucide-react';
 import horizon from './assets/orbital-horizon.jpg';
-import { api, defaultScenario, download, fieldKeys, fields, formatValue, post } from './data.js';
+import { api, defaultScenario, displayFuel, download, fieldKeys, fields, formatValue, post } from './data.js';
 import { Analysis, Evidence } from './ResearchTools.jsx';
 import { WeightedScenario } from './WeightedScenario.jsx';
 
@@ -18,7 +18,7 @@ const navigation = [
 const titles = Object.fromEntries(navigation.map(([id, label]) => [id, label]));
 const photoSource = 'https://science.nasa.gov/earth/earth-observatory/earths-limb-with-a-crescent-moon-150240/';
 const getPage = () => Object.hasOwn(titles, location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
-const fuelLabel = (fuel) => ['pmma', 'sibal'].includes(fuel?.toLowerCase()) ? fuel.toUpperCase() : fuel;
+const fuelLabel = displayFuel;
 
 function Sidebar({ page, mode }) {
   return <aside className="sidebar">
@@ -98,21 +98,38 @@ function Coverage({ records, result }) {
   </section>;
 }
 
-function ExperimentTable({ rows, selected, toggle, overview, inspect }) {
-  return <section className="panel experiments">
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function ExperimentTable({ rows, total = rows.length, ranked = false, selected, toggle, overview, inspect }) {
+  // The results table is a scrollable window (sticky header) rather than one ~1000-row page.
+  const scroller = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+  const order = ranked
+    ? `Ranked by match to your scenario${total > rows.length ? ` · top ${rows.length} of ${total}` : ` · ${rows.length} records`}`
+    : `${rows.length} records in catalog order · run a search to rank them`;
+  function backToTop() {
+    scroller.current.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    scroller.current.focus({ preventScroll: true });
+  }
+  return <section className={`panel experiments${overview ? '' : ' results-window'}`}>
     <header className="section-heading table-header"><div><h2>{overview ? 'Experiment catalog' : 'Experiment results'}</h2>
-      <p>{overview ? 'Browse indexed combustion trials.' : `${rows.length} records · Select up to two to compare.`}</p></div>
+      <p>{overview ? 'Browse indexed combustion trials.' : <>{order}<span className="heading-hint"> · Select up to two to compare.</span></>}</p></div>
       {overview && <a href="#experiments" className="button secondary">View catalog <ArrowRight size={15} /></a>}
     </header>
-    <div className="table-scroll"><table>
-      <thead><tr>{!overview && <th scope="col">Compare</th>}<th scope="col">Experiment</th>
+    <div className="table-scroll" ref={overview ? undefined : scroller}
+      {...(overview ? {} : { tabIndex: 0, role: 'region', 'aria-label': `Experiment results, ${ranked ? 'ranked' : 'catalog order'}, scrollable`,
+        onScroll: (event) => setScrolled(event.currentTarget.scrollTop > 320) })}><table>
+      <thead><tr>{ranked && <th scope="col" className="rank-cell">#</th>}{!overview && <th scope="col" className="check-cell">Compare</th>}<th scope="col" className="title-cell">Experiment</th>
         <th scope="col">Fuel</th><th scope="col">O₂</th><th scope="col">Pressure</th>
         {!overview && <><th scope="col">Airflow</th><th scope="col">Matches</th></>}<th scope="col"><span className="sr-only">Details</span></th></tr></thead>
-      <tbody>{rows.map(({ experiment: record, matched, comparisons }) => <tr key={record.id}>
-        {!overview && <td><input aria-label={`Compare ${record.title}`} type="checkbox" checked={selected.includes(record.id)}
-          disabled={!selected.includes(record.id) && selected.length >= 2} onChange={() => toggle(record.id)} /></td>}
-        <td><button className="record-link" onClick={() => inspect(record)}>{record.title}</button><small>{record.campaign}</small></td>
-        <td><span className="badge">{fuelLabel(record.conditions.fuel) ?? 'Unknown'}</span></td>
+      <tbody>{rows.map(({ experiment: record, matched, comparisons }, index) => <tr key={record.id}>
+        {ranked && <td className="metric-cell rank-cell">{index + 1}</td>}
+        {!overview && <td className="check-cell"><label className="check-hit"><input aria-label={`Compare ${record.title}`} type="checkbox" checked={selected.includes(record.id)}
+          disabled={!selected.includes(record.id) && selected.length >= 2} onChange={() => toggle(record.id)} /></label></td>}
+        <td className="title-cell"><button className="record-link" onClick={() => inspect(record)}>{record.title}</button><small>{record.campaign}</small></td>
+        <td>{record.conditions.fuel
+          ? <span className="badge">{fuelLabel(record.conditions.fuel)}</span>
+          : <span className="badge unknown-badge">Unknown</span>}</td>
         {['oxygenPct', 'pressureKpa', ...(!overview ? ['airflowCms'] : [])].map((key) => <td className="metric-cell" key={key}>
           {formatValue(key, record.conditions[key])}</td>)}
         {!overview && <td className="metric-cell">{comparisons?.length ? `${matched}/${comparisons.length}` : '—'}</td>}
@@ -120,6 +137,8 @@ function ExperimentTable({ rows, selected, toggle, overview, inspect }) {
       </tr>)}</tbody>
     </table></div>
     {!rows.length && <p className="empty">No experiments are available in this catalog.</p>}
+    {!overview && scrolled && <button type="button" className="button secondary back-to-top" onClick={backToTop}>
+      <ArrowUp size={15} /> Back to top</button>}
   </section>;
 }
 
@@ -178,6 +197,7 @@ export function App() {
   const [catalog, setCatalog] = useState(null);
   const [scenario, setScenario] = useState(defaultScenario);
   const [result, setResult] = useState(null);
+  const [searchRun, setSearchRun] = useState(0);
   const [weighted, setWeighted] = useState(null);
   const [selected, setSelected] = useState([]);
   const [record, setRecord] = useState(null);
@@ -206,6 +226,7 @@ export function App() {
         ([key, value]) => [key, fields[key].tolerance == null ? value : Number(value)],
       ));
       setResult(await post('/api/search', { scenario: query }));
+      setSearchRun((run) => run + 1);
     } catch (error) {
       setSearchError(error.message);
     } finally {
@@ -265,7 +286,7 @@ export function App() {
             </div></div>
           <ScenarioForm scenario={scenario} setScenario={setScenario} busy={busy} records={records} run={search} />
           {searchError && <p className="notice error" role="alert">{searchError}</p>}
-          <div className="workspace-grid"><ExperimentTable rows={result?.matches ?? rows} selected={selected}
+          <div className="workspace-grid"><ExperimentTable key={searchRun} rows={result?.matches ?? rows} total={result?.totalResults} ranked={Boolean(result)} selected={selected}
             toggle={(id) => setSelected((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])}
             inspect={setRecord} /><Coverage records={records} result={result} /></div>
           {selected.length === 2 && <Comparison records={records.filter(({ id }) => selected.includes(id))} />}

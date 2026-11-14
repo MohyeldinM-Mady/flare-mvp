@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, Radar, Search } from 'lucide-react';
-import { api, formatValue } from './data.js';
+import { api, displayFuel, formatValue } from './data.js';
+import { RevealFooter, useReveal } from './Reveal.jsx';
 
 const fields = [
   ['gravity_g', 'Gravity (g)', 1e-6, 1, 1e-6],
@@ -35,7 +36,7 @@ function MatchDetail({ match, record, scenario }) {
       })}
       <li className={match.sameMaterial ? 'same' : 'unknown'}>
         <span className="difference-label">Material</span>
-        <span className="difference-values">{match.material ?? 'Not reported'}<small> vs {scenario.material} requested</small></span>
+        <span className="difference-values">{displayFuel(match.material) ?? 'Not reported'}<small> vs {displayFuel(scenario.material)} requested</small></span>
         <span className="difference-note">{match.sameMaterial ? 'Same material · similarity bonus applied' : 'Different or unreported material'}</span>
       </li>
     </ul>
@@ -44,11 +45,10 @@ function MatchDetail({ match, record, scenario }) {
 
 /** Comparable records in rank order, revealed in pages of 25, with a per-row breakdown. */
 function WeightedTable({ result, records, inspect }) {
-  const [visible, setVisible] = useState(PAGE_SIZE);
+  const reveal = useReveal(result.matches.length, PAGE_SIZE);
   const [open, setOpen] = useState(() => new Set());
   const byId = useMemo(() => new Map(records.map((record) => [record.id, record])), [records]);
-  const shown = result.matches.slice(0, visible);
-  const remaining = result.matches.length - shown.length;
+  const shown = result.matches.slice(0, reveal.shown);
   const toggle = (id) => setOpen((current) => {
     const next = new Set(current);
     if (!next.delete(id)) next.add(id);
@@ -80,16 +80,8 @@ function WeightedTable({ result, records, inspect }) {
       })}</tbody>
     </table></div>
     {!result.matches.length && <p className="empty">No record shares a condition or material with this scenario.</p>}
-    {result.matches.length > 0 && <footer className="table-footer">
-      <p aria-live="polite">Showing {shown.length} of {result.matches.length}
-        {result.notComparable > 0 && <small> · {result.notComparable} records share no condition or material and are not listed</small>}</p>
-      <div className="table-footer-actions">
-        {remaining > 0 && <button type="button" className="button secondary" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
-          Show {Math.min(PAGE_SIZE, remaining)} more</button>}
-        {remaining > PAGE_SIZE && <button type="button" className="button secondary" onClick={() => setVisible(result.matches.length)}>Show all {result.matches.length}</button>}
-        {visible > PAGE_SIZE && <button type="button" className="button secondary" onClick={() => setVisible(PAGE_SIZE)}>Show top {PAGE_SIZE}</button>}
-      </div>
-    </footer>}
+    <RevealFooter reveal={reveal} noun="comparable records"
+      note={result.notComparable > 0 ? `${result.notComparable} share no condition or material and are not listed` : null} />
   </section>;
 }
 
