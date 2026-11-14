@@ -8,15 +8,23 @@ FLARE helps researchers explore spacecraft combustion experiments, compare repor
 
 ## Run locally
 
-Requires Node.js 22.12 or newer. Build the React and Vite workspace and start the Node server:
+Requires Node.js 22.12 or newer. Start the React dashboard and API together:
 
 ```sh
 npm ci
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). React changes update through Vite live reload; Node watches the backend files. `npm run dev:ui` is an alias for the same combined development server. Run `npm test` for dashboard, API, and catalog checks. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`.
+
+For a production build:
+
+```sh
 npm run build
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). For frontend development, leave Node running and start `npm run dev:ui` in a second terminal. Vite prints its development URL and proxies API requests to the Node server on port 3000. Run `npm test` for API and catalog checks.
+The production server serves only the built React dashboard. If the build is missing, it displays instructions to build it.
 
 The default demo uses three explicitly fictional records in `data/demo.json`. For the NASA research catalog, run `FLARE_MODE=research npm start` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm start`.
 
@@ -76,7 +84,7 @@ The NASA PSI-99 table lists 20 cm/s for Saffire II-6, and PSI-100 lists 30 cm/s 
 ### API
 
 - `GET /api/catalog` returns the active catalog and its mode.
-- `POST /api/search` accepts `{"scenario":{"gravity":"microgravity","oxygenPct":21}}` and returns comparisons and coverage. Exact text matches and numeric matches within the tolerances in `public/fields.js` each add one match. Ties favor records with fewer unknown conditions, then sort by ID. These tolerances are starter values. Coverage refers to the active catalog only.
+- `POST /api/search` accepts `{"scenario":{"gravity":"microgravity","oxygenPct":21}}` and returns comparisons and coverage. Exact text matches and numeric matches within the tolerances in `src/fields.js` each add one match. Ties favor records with fewer unknown conditions, then sort by ID. These tolerances are starter values. Coverage refers to the active catalog only.
 - `POST /api/ask` accepts `{"question":"What was observed in the fabric trial?"}` and returns up to three evidence excerpts ordered by keyword overlap. An empty list indicates no retrieved excerpt. The `retrieveEvidence` function in `src/catalog.js` is the starting point for adding an answer-generation provider.
 
 All three endpoints are served from the same origin as the dashboard.

@@ -4,13 +4,6 @@ import { pathToFileURL } from 'node:url';
 import { InputError, loadCatalog, retrieveEvidence, searchCatalog } from './catalog.js';
 import { proxyAnalysis } from './analysis-proxy.js';
 
-const assets = {
-  '/': ['index.html', 'text/html'],
-  '/app.js': ['app.js', 'text/javascript'],
-  '/fields.js': ['fields.js', 'text/javascript'],
-  '/styles.css': ['styles.css', 'text/css'],
-};
-
 const builtTypes = {
   css: 'text/css',
   js: 'text/javascript',
@@ -32,6 +25,10 @@ async function serveBuild(path, response) {
     return true;
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
+    if (path === '/') {
+      json(response, 503, { error: 'React dashboard is not built. Run npm run build before npm start, or use npm run dev.' });
+      return true;
+    }
     return false;
   }
 }
@@ -61,9 +58,10 @@ async function readJson(request) {
   }
 }
 
-export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo') {
+export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo', { development = false } = {}) {
   const catalog = await loadCatalog(mode);
-  return createServer(async (request, response) => {
+  let vite;
+  const server = createServer(async (request, response) => {
     try {
       const path = new URL(request.url, 'http://localhost').pathname;
       if (request.method === 'GET' && path === '/api/catalog') {
@@ -82,13 +80,11 @@ export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo')
         || (request.method === 'POST' && ['/api/analysis/video', '/api/analysis/literature'].includes(path))) {
         return proxyAnalysis(request, response, path, mode);
       }
-      if (request.method === 'GET' && await serveBuild(path, response)) return;
-      if (request.method === 'GET' && Object.hasOwn(assets, path)) {
-        const [file, type] = assets[path];
-        const content = await readFile(new URL(`../public/${file}`, import.meta.url));
-        response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8` });
-        return response.end(content);
+      if (path === '/api' || path.startsWith('/api/')) {
+        return json(response, 404, { error: 'Route not found.' });
       }
+      if (vite) return vite.middlewares(request, response, () => json(response, 404, { error: 'Route not found.' }));
+      if (request.method === 'GET' && await serveBuild(path, response)) return;
       return json(response, 404, { error: 'Route not found.' });
     } catch (error) {
       if (error instanceof InputError) return json(response, 400, { error: error.message });
@@ -96,10 +92,20 @@ export async function createFlareServer(mode = process.env.FLARE_MODE ?? 'demo')
       return json(response, 500, { error: 'An unexpected error occurred.' });
     }
   });
+  if (development) {
+    const { createServer: createViteServer } = await import('vite');
+    vite = await createViteServer({
+      // Avoid temporary config modules whose deletion retriggers Node's watcher.
+      configLoader: 'native',
+      server: { middlewareMode: true, hmr: { server } },
+    });
+    server.on('close', () => { void vite.close(); });
+  }
+  return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const server = await createFlareServer();
+  const server = await createFlareServer(undefined, { development: process.argv.includes('--dev') });
   const port = Number(process.env.PORT ?? 3000);
   server.listen(port, process.env.HOST ?? '127.0.0.1', () => {
     console.log(`FLARE dashboard running at http://${server.address().address}:${server.address().port}`);

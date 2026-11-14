@@ -1,5 +1,8 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { promisify } from 'node:util';
 import { createFlareServer } from '../src/server.js';
 import { searchCatalog } from '../src/catalog.js';
 
@@ -21,11 +24,14 @@ function post(path, payload) {
 
 test('dashboard and active catalog are served together', async () => {
   const page = await fetch(origin);
-  assert.equal(page.status, 200);
-  const html = await page.text();
-  assert.match(html, /<title>FLARE/);
-  const bundle = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
-  if (bundle) {
+  if (page.status === 503) {
+    assert.match((await page.json()).error, /npm run build/);
+  } else {
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /<div id="root"><\/div>/);
+    const bundle = html.match(/src="(\/assets\/[^"]+\.js)"/)?.[1];
+    assert.ok(bundle, 'production must serve the React bundle');
     const asset = await fetch(origin + bundle);
     assert.equal(asset.status, 200);
     assert.match(asset.headers.get('content-type'), /javascript/);
@@ -34,6 +40,62 @@ test('dashboard and active catalog are served together', async () => {
   assert.equal(mode, 'demo');
   assert.equal(experiments.length, 3);
   assert.ok(experiments.every((record) => record.evidence.every((entry) => !entry.url)));
+});
+
+test('legacy dashboard assets are no longer served', async () => {
+  for (const path of ['/app.js', '/styles.css', '/fields.js']) {
+    assert.equal((await fetch(origin + path)).status, 404);
+  }
+});
+
+test('the development watcher stays running after Vite loads its config', { timeout: 30000 }, async (t) => {
+  const child = spawn(process.execPath, ['--watch', '--watch-preserve-output', 'src/server.js', '--dev'], {
+    env: { ...process.env, PORT: '0', FLARE_MODE: 'demo' },
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  let spawnError;
+  child.on('error', (error) => { spawnError = error; });
+  child.stdout.on('data', (data) => { output += data; });
+  child.stderr.on('data', (data) => { output += data; });
+  t.after(async () => {
+    if (!child.pid || child.exitCode !== null) return;
+    if (process.platform === 'win32') {
+      await promisify(execFile)('taskkill', ['/pid', String(child.pid), '/t', '/f'], { windowsHide: true });
+    } else {
+      child.kill('SIGTERM');
+      await new Promise((resolve) => child.once('exit', resolve));
+    }
+  });
+
+  let devOrigin;
+  for (let attempt = 0; attempt < 100 && !devOrigin && !spawnError; attempt++) {
+    await delay(100);
+    devOrigin = output.match(/FLARE dashboard running at (http:\/\/\S+)/)?.[1];
+  }
+  assert.ifError(spawnError);
+  assert.ok(devOrigin, `Development server must start:\n${output}`);
+  const page = await fetch(devOrigin);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<div id="root"><\/div>/);
+  assert.match(html, /\/@vite\/client/);
+  assert.match(html, /\/src\/main.jsx/);
+  const entry = await fetch(devOrigin + '/src/main.jsx');
+  assert.equal(entry.status, 200);
+  const source = await entry.text();
+  assert.match(source, /createRoot/);
+  const runtime = source.match(/from "([^"]*react-dom_client[^"]*)"/)?.[1];
+  assert.ok(runtime, 'React DOM must resolve to a development module');
+  assert.equal((await fetch(devOrigin + runtime)).status, 200);
+  await delay(3000);
+  assert.equal((output.match(/FLARE dashboard running at/g) ?? []).length, 1, output);
+  assert.doesNotMatch(output, /Restarting|Failed running/);
+  const catalog = await fetch(devOrigin + '/api/catalog');
+  assert.equal(catalog.status, 200);
+  assert.equal((await catalog.json()).experiments.length, 3);
+  assert.equal((await fetch(devOrigin + '/api/missing')).status, 404);
 });
 
 test('search ranks known matches and distinguishes unknown values from mismatches', async () => {
