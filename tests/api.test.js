@@ -37,6 +37,28 @@ test('search exposes explanations, ranked results, and source locators', async (
   assert.ok(data.matches[0].experiment.evidence[0].locator);
   assert.ok(data.matches[0].comparisons.some((c) => c.status === 'match'));
 });
+test('search returns every matching record, ranked, with no hidden cap', async () => {
+  const scenario = { gravity: 'microgravity', fuel: 'pmma' };
+  const data = await (await post('/api/search', { scenario })).json();
+  assert.ok(data.matchedResults > 50, `expected more than 50 matches, got ${data.matchedResults}`);
+  assert.equal(data.matches.length, data.matchedResults);
+  assert.ok(data.matches.every(({ matched }) => matched > 0));
+  assert.equal(data.matchedResults + data.unmatchedResults, data.totalResults);
+  for (let i = 1; i < data.matches.length; i++) assert.ok(data.matches[i - 1].score >= data.matches[i].score, 'ranked by score');
+
+  const all = await (await post('/api/search', { scenario, options: { includeUnmatched: true } })).json();
+  assert.equal(all.matches.length, all.totalResults);
+  assert.ok(all.matches.slice(all.matchedResults).every(({ matched }) => matched === 0), 'unmatched records come last');
+  assert.equal((await (await post('/api/search', { scenario, options: { limit: 7 } })).json()).matches.length, 7);
+  assert.equal((await post('/api/search', { scenario, options: { includeUnmatched: 'yes' } })).status, 400);
+});
+test('large JSON responses are gzip-compressed for clients that accept it', async () => {
+  const response = await fetch(origin + '/api/catalog', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(response.headers.get('content-encoding'), 'gzip');
+  assert.ok((await response.json()).experiments.length > 900, 'fetch transparently decompresses');
+  const plain = await fetch(origin + '/api/health', { headers: { 'Accept-Encoding': 'gzip' } });
+  assert.equal(plain.headers.get('content-encoding'), null, 'small responses stay uncompressed');
+});
 test('measurement endpoint delivers traceable experimental points', async () => {
   const all = await (await fetch(origin + '/api/experiments?campaign=PSI-117&pageSize=100')).json();
   const record = all.experiments.find((r) => r.measurementCount > 0);

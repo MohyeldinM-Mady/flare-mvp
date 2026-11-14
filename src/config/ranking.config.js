@@ -14,3 +14,4 @@ export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
 export const MAX_REQUEST_BYTES = 64 * 1024;
 export const MAX_MEASUREMENT_POINTS = 5000;
+export const MAX_SEARCH_RESULTS = 10000;

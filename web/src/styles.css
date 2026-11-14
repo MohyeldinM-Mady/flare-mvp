@@ -114,6 +114,11 @@ td small { display: block; color: var(--muted); margin-top: 4px; white-space: no
 /* Collapsed borders stay with the table grid, letting rows show above a sticky header; use separate ones. */
 .results-window table { border-collapse: separate; border-spacing: 0; }
 .results-window thead th { position: sticky; top: 0; z-index: 1; border-top: 0; box-shadow: inset 0 -1px 0 var(--line); }
+.results-window .divider-row td { position: sticky; left: 0; padding: 9px 17px; background: #1a1625; color: #cfc6ff; font-size: 12px; font-weight: 560; border-top: 1px solid #3a315a; }
+.results-window .divider-row:hover { background: transparent; }
+.results-window .unmatched-row .record-link, .results-window .unmatched-row .metric-cell { color: #9aa4b8; }
+/* Keep the right edge clear: the floating Back to top button sits there. */
+.list-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 150px 18px 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .back-to-top { position: absolute; right: 17px; bottom: 14px; z-index: 2; box-shadow: 0 8px 22px #05070dcc; }
 .check-hit { display: grid; place-items: center; width: 32px; height: 32px; margin: -8px 0; border-radius: 6px; cursor: pointer; }
 .check-hit:hover { background: #1f2533; }
@@ -298,6 +303,7 @@ input[type=checkbox] { accent-color: #f9a77e; width: 16px; height: 16px; }
   .results-window .table-scroll { max-height: 65dvh; }
   .heading-hint { display: none; }
   .back-to-top { right: 12px; bottom: 10px; }
+  .list-end { padding: 12px 12px 64px; }
   .difference-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .difference-list li > :last-child { grid-column: 1 / -1; }
   .table-footer { padding-inline: 12px; }

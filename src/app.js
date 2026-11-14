@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { proxyAnalysis } from './analysis-proxy.js';
 import { loadRepository } from './repositories/catalog.repository.js';
 import { MAX_REQUEST_BYTES } from './config/ranking.config.js';
@@ -10,10 +11,19 @@ import {
 } from './services/experiment.service.js';
 import { retrieveEvidence } from './services/evidence.service.js';
 
+const COMPRESS_FROM_BYTES = 8 * 1024;
+// Catalog and full search responses are 1–2 MB of repetitive JSON; gzip shrinks them ~20×.
 const json = (response, code, body) => {
-  response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff' });
-  response.end(JSON.stringify(body));
+  const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff', Vary: 'Accept-Encoding' };
+  let payload = Buffer.from(JSON.stringify(body));
+  if (payload.length >= COMPRESS_FROM_BYTES && /\bgzip\b/.test(response.req?.headers['accept-encoding'] ?? '')) {
+    payload = gzipSync(payload, { level: 6 });
+    headers['Content-Encoding'] = 'gzip';
+  }
+  headers['Content-Length'] = payload.length;
+  response.writeHead(code, headers);
+  response.end(payload);
 };
 async function readJson(request) {
   if (!String(request.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {

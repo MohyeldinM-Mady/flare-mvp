@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   ArrowDownToLine, ArrowRight, ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesCombined, ChevronDown,
   CircleHelp, Database, FlaskConical, Flame, LayoutGrid, Orbit, Radar, Search,
@@ -100,13 +100,19 @@ function Coverage({ records, result }) {
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function ExperimentTable({ rows, total = rows.length, ranked = false, selected, toggle, overview, inspect }) {
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+function ExperimentTable({ rows, search, showUnmatched, busy, selected, toggle, overview, inspect }) {
   // The results table is a scrollable window (sticky header) rather than one ~1000-row page.
   const scroller = useRef(null);
   const [scrolled, setScrolled] = useState(false);
+  const ranked = Boolean(search);
   const order = ranked
-    ? `Ranked by match to your scenario${total > rows.length ? ` · top ${rows.length} of ${total}` : ` · ${rows.length} records`}`
+    ? `Ranked by match to your scenario · ${plural(search.matchedResults, 'record')} match at least one condition` +
+      (search.includesUnmatched && search.unmatchedResults ? `, then ${search.unmatchedResults} with no match` : '')
     : `${rows.length} records in catalog order · run a search to rank them`;
+  const firstUnmatched = search?.includesUnmatched ? rows.findIndex(({ matched }) => matched === 0) : -1;
+  const columns = 8 + (ranked ? 1 : 0);
   function backToTop() {
     scroller.current.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     scroller.current.focus({ preventScroll: true });
@@ -122,7 +128,10 @@ function ExperimentTable({ rows, total = rows.length, ranked = false, selected, 
       <thead><tr>{ranked && <th scope="col" className="rank-cell">#</th>}{!overview && <th scope="col" className="check-cell">Compare</th>}<th scope="col" className="title-cell">Experiment</th>
         <th scope="col">Fuel</th><th scope="col">O₂</th><th scope="col">Pressure</th>
         {!overview && <><th scope="col">Airflow</th><th scope="col">Matches</th></>}<th scope="col"><span className="sr-only">Details</span></th></tr></thead>
-      <tbody>{rows.map(({ experiment: record, matched, comparisons }, index) => <tr key={record.id}>
+      <tbody>{rows.map(({ experiment: record, matched, comparisons }, index) => <Fragment key={record.id}>
+        {index === firstUnmatched && <tr className="divider-row"><td colSpan={columns}>
+          {plural(search.unmatchedResults, 'record')} below match none of your conditions (outside tolerance or not reported)</td></tr>}
+        <tr className={ranked && matched === 0 ? 'unmatched-row' : undefined}>
         {ranked && <td className="metric-cell rank-cell">{index + 1}</td>}
         {!overview && <td className="check-cell"><label className="check-hit"><input aria-label={`Compare ${record.title}`} type="checkbox" checked={selected.includes(record.id)}
           disabled={!selected.includes(record.id) && selected.length >= 2} onChange={() => toggle(record.id)} /></label></td>}
@@ -134,9 +143,16 @@ function ExperimentTable({ rows, total = rows.length, ranked = false, selected, 
           {formatValue(key, record.conditions[key])}</td>)}
         {!overview && <td className="metric-cell">{comparisons?.length ? `${matched}/${comparisons.length}` : '—'}</td>}
         <td><button className="row-arrow" aria-label={`Open ${record.title}`} onClick={() => inspect(record)}><ArrowUpRight size={16} /></button></td>
-      </tr>)}</tbody>
-    </table></div>
-    {!rows.length && <p className="empty">No experiments are available in this catalog.</p>}
+      </tr></Fragment>)}</tbody>
+    </table>
+    {ranked && !search.includesUnmatched && search.unmatchedResults > 0 && <div className="list-end">
+      <p>{rows.length ? 'End of matching records. ' : 'No record matches any of your conditions. '}
+        {plural(search.unmatchedResults, 'record')} match none of your conditions.</p>
+      <button type="button" className="button secondary" disabled={busy} onClick={showUnmatched}>
+        {busy ? 'Loading…' : 'Show them too'}</button>
+    </div>}
+    </div>
+    {!rows.length && !ranked && <p className="empty">No experiments are available in this catalog.</p>}
     {!overview && scrolled && <button type="button" className="button secondary back-to-top" onClick={backToTop}>
       <ArrowUp size={15} /> Back to top</button>}
   </section>;
@@ -218,15 +234,17 @@ export function App() {
   const records = catalog?.experiments ?? [];
   const rows = records.map((experiment) => ({ experiment }));
   async function search(event) {
-    event.preventDefault();
+    event?.preventDefault();
+    // "Show non-matching too" re-runs the last submitted scenario; a new search starts from the form.
+    const includeUnmatched = !event;
     setBusy(true);
     setSearchError('');
     try {
-      const query = Object.fromEntries(Object.entries(scenario).filter(([, value]) => value !== '').map(
+      const query = includeUnmatched ? result.scenario : Object.fromEntries(Object.entries(scenario).filter(([, value]) => value !== '').map(
         ([key, value]) => [key, fields[key].tolerance == null ? value : Number(value)],
       ));
-      setResult(await post('/api/search', { scenario: query }));
-      setSearchRun((run) => run + 1);
+      setResult(await post('/api/search', { scenario: query, options: { includeUnmatched } }));
+      if (!includeUnmatched) setSearchRun((run) => run + 1); // keep the scroll position when extending the list
     } catch (error) {
       setSearchError(error.message);
     } finally {
@@ -286,7 +304,7 @@ export function App() {
             </div></div>
           <ScenarioForm scenario={scenario} setScenario={setScenario} busy={busy} records={records} run={search} />
           {searchError && <p className="notice error" role="alert">{searchError}</p>}
-          <div className="workspace-grid"><ExperimentTable key={searchRun} rows={result?.matches ?? rows} total={result?.totalResults} ranked={Boolean(result)} selected={selected}
+          <div className="workspace-grid"><ExperimentTable key={searchRun} rows={result?.matches ?? rows} search={result} showUnmatched={() => search()} busy={busy} selected={selected}
             toggle={(id) => setSelected((previous) => previous.includes(id) ? previous.filter((item) => item !== id) : [...previous, id])}
             inspect={setRecord} /><Coverage records={records} result={result} /></div>
           {selected.length === 2 && <Comparison records={records.filter(({ id }) => selected.includes(id))} />}

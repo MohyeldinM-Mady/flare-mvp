@@ -44,9 +44,14 @@ export function searchExperiments(repository, request = {}) {
   const filtered = repository.records.filter((record) => options.dataTypes.includes(record.dataType));
   const ranked = rankExperiments(filtered, scenario);
   const coverage = analyzeCoverage(filtered, scenario, ranked);
+  // Records matching no requested condition are left out unless asked for; they are still counted.
+  const matched = ranked.filter((entry) => entry.matched > 0);
+  const listed = options.includeUnmatched ? ranked : matched;
+  const returned = options.limit === null ? listed : listed.slice(0, options.limit);
   return { mode: repository.mode, scenario, requestedRecords: filtered.length,
-    totalResults: ranked.length,
-    matches: ranked.slice(0, options.limit).map(({ experiment, ...rest }) => ({ ...rest, experiment: summarizeExperiment(experiment) })),
+    totalResults: ranked.length, matchedResults: matched.length, unmatchedResults: ranked.length - matched.length,
+    includesUnmatched: options.includeUnmatched,
+    matches: returned.map(({ experiment, ...rest }) => ({ ...rest, experiment: summarizeExperiment(experiment) })),
     coverage };
 }
 export function coverageForScenario(repository, request = {}) {

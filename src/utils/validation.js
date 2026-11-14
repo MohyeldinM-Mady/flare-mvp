@@ -1,4 +1,4 @@
-import { CONDITIONS } from '../config/ranking.config.js';
+import { CONDITIONS, MAX_SEARCH_RESULTS } from '../config/ranking.config.js';
 import { badRequest } from '../errors.js';
 import { normalizeGravity, normalizeFuel, pressureToKpa, airflowToCms, oxygenToPct } from './normalization.js';
 
@@ -48,7 +48,7 @@ export function validateScenario(input) {
 
 export function validateOptions(value = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw badRequest('options must be an object.');
-  const allowed = ['dataTypes', 'limit'];
+  const allowed = ['dataTypes', 'limit', 'includeUnmatched'];
   if (Object.keys(value).some((k) => !allowed.includes(k))) throw badRequest('Unknown search option.');
   let dataTypes = ['experiment', 'simulation', 'unknown'];
   if (value.dataTypes !== undefined) {
@@ -58,7 +58,12 @@ export function validateOptions(value = {}) {
     }
     dataTypes = [...new Set(value.dataTypes)];
   }
-  const limit = value.limit ?? 50;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw badRequest('limit must be an integer between 1 and 100.');
-  return { dataTypes, limit };
+  // No limit by default: every matching record is returned, ranked. A limit only trims the list.
+  const limit = value.limit ?? null;
+  if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_SEARCH_RESULTS)) {
+    throw badRequest(`limit must be an integer between 1 and ${MAX_SEARCH_RESULTS}.`);
+  }
+  const includeUnmatched = value.includeUnmatched ?? false;
+  if (typeof includeUnmatched !== 'boolean') throw badRequest('includeUnmatched must be true or false.');
+  return { dataTypes, limit, includeUnmatched };
 }

@@ -120,7 +120,7 @@ Each entry also has row, record and skipped-row counts and its warnings. `GET /a
 
 ### API
 
-All endpoints return JSON. Errors are `{"error": "..."}` with status `400` (invalid input), `403` (origin not allowed), `404`, `413` (body over 64 KB), `415` (POST without `Content-Type: application/json`) or `503` (analysis service down).
+All endpoints return JSON. Responses over 8 KB are gzip-compressed when the client sends `Accept-Encoding: gzip`, which browsers do. Errors are `{"error": "..."}` with status `400` (invalid input), `403` (origin not allowed), `404`, `413` (body over 64 KB), `415` (POST without `Content-Type: application/json`) or `503` (analysis service down).
 
 | Endpoint | Request | Response |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ All endpoints return JSON. Errors are `{"error": "..."}` with status `400` (inva
 | `GET /api/experiments/:id` | — | One record without measurement points |
 | `GET /api/experiments/:id/measurements` | `?series=`, `measurement=`, `limit=` (≤ 5000), `offset=` | `{experimentId, total, offset, limit, points[], evidence[], qualityFlags[]}`. Points carry `axis`, `value`, `axisLabel`, `axisUnit`, `pressureKpa`, `series` and source row and column. |
 | `GET /api/metadata/filters` | — | `{campaigns, dataTypes, fuels, measurementLabels}` |
-| `POST /api/search` | `{"scenario": {"gravity": "microgravity", "oxygenPct": 21}, "options": {"dataTypes": ["experiment"], "limit": 50}}` | `{mode, scenario, requestedRecords, totalResults, matches[], coverage}` |
+| `POST /api/search` | `{"scenario": {"gravity": "microgravity", "oxygenPct": 21}, "options": {"dataTypes": ["experiment"], "includeUnmatched": false, "limit": 100}}`. All options are optional. | `{mode, scenario, requestedRecords, totalResults, matchedResults, unmatchedResults, includesUnmatched, matches[], coverage}`. `matches` lists every record that matches at least one condition, ranked. `includeUnmatched: true` appends the rest. `limit` (≤ 10,000) only trims the list. |
 | `POST /api/coverage` | Same `scenario`/`options` | `{mode, scenario, coverage}` |
 | `POST /api/compare` | `{"ids": ["id-1", "id-2"]}` (2–4 distinct IDs) | `{mode, experiments[]}` |
 | `POST /api/ask` | `{"question": "What was observed in the fabric trial?"}` (≤ 500 characters) | `{catalogMode, mode: "extractive", answer, citations[], note}`. Up to five citations. `answer` is `null` when citations were found, or an "Insufficient relevant evidence" message when none were. |
