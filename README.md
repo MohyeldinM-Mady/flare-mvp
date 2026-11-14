@@ -18,6 +18,21 @@ Open [http://localhost:3000](http://localhost:3000). Run `npm test` for API and 
 
 The default demo uses three explicitly fictional records in `data/demo.json`. For the research catalog, run `FLARE_MODE=research npm run dev` on macOS/Linux. In PowerShell, set `$env:FLARE_MODE = 'research'` before running `npm run dev`. The research catalog starts empty.
 
+## Research tools
+
+To run the Streamlit dashboard linked from the Node dashboard, install its Python dependencies and start it on port 8501:
+
+```sh
+python -m pip install -r requirements-research.txt
+python -m streamlit run flare.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open [the research dashboard](http://localhost:8501/). It reads the same demo and research catalogs as the Node app and adds weighted matching, gap maps, and a downloadable Markdown report. Research gravity labels without an exact value are treated as unknown.
+
+- **Ask FLARE** searches the bundled PDFs under `data/nasa-campaigns` and returns page-level excerpts on the first search. Set both `ANTHROPIC_API_KEY` and `FLARE_MODEL` to enable the optional checkbox for sending a question and its retrieved excerpts to Anthropic for a cited answer.
+- **Flame analysis** accepts video uploads and clips placed in `data/videos`. Its threshold-based measurements default to pixels. Supply an image scale to get millimeter-based measurements.
+- **Droplet data** uses the preprocessed PSI-117 CSVs already in the repository. It fits the d² law within a selected series and displays the source time unit.
+
 ## Team handoff
 
 | Workstream | Starter | Hackathon deliverable |

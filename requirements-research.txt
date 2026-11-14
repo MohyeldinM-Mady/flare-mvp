@@ -1,0 +1,8 @@
+numpy
+pandas
+matplotlib
+streamlit>=1.49
+opencv-python-headless
+pypdf
+scikit-learn
+anthropic
