@@ -103,6 +103,25 @@ td small { display: block; color: var(--muted); margin-top: 4px; white-space: no
 .record-link:hover { color: var(--orange); }
 .metric-cell { white-space: nowrap; font-variant-numeric: tabular-nums; color: #d0d7e9; }
 .badge { display: inline-flex; background: #232538; color: #d2c9ff; padding: 4px 7px; border-radius: 5px; font-size: 11px; white-space: nowrap; }
+.badge.unknown-badge { background: transparent; color: var(--muted); border: 1px dashed #353b4d; }
+/* Give titles the spare width; keep short numeric columns compact. */
+.experiments .title-cell { width: 46%; min-width: 220px; }
+.check-cell { width: 1%; }
+/* Experiment results: a scrollable window with a pinned header instead of a ~1000-row page. */
+.results-window { position: relative; }
+.results-window .table-scroll { max-height: min(72dvh, 780px); overflow: auto; border-radius: 0 0 12px 12px; }
+.results-window .table-scroll:focus-visible { outline-offset: -2px; }
+/* Collapsed borders stay with the table grid, letting rows show above a sticky header; use separate ones. */
+.results-window table { border-collapse: separate; border-spacing: 0; }
+.results-window thead th { position: sticky; top: 0; z-index: 1; border-top: 0; box-shadow: inset 0 -1px 0 var(--line); }
+.results-window .divider-row td { position: sticky; left: 0; padding: 9px 17px; background: #1a1625; color: #cfc6ff; font-size: 12px; font-weight: 560; border-top: 1px solid #3a315a; }
+.results-window .divider-row:hover { background: transparent; }
+.results-window .unmatched-row .record-link, .results-window .unmatched-row .metric-cell { color: #9aa4b8; }
+/* Keep the right edge clear: the floating Back to top button sits there. */
+.list-end { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 150px 18px 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.back-to-top { position: absolute; right: 17px; bottom: 14px; z-index: 2; box-shadow: 0 8px 22px #05070dcc; }
+.check-hit { display: grid; place-items: center; width: 32px; height: 32px; margin: -8px 0; border-radius: 6px; cursor: pointer; }
+.check-hit:hover { background: #1f2533; }
 .experiments .row-arrow { width: 27px; height: 27px; }
 .coverage .section-heading { padding-bottom: 13px; }
 .bars { display: grid; gap: 16px; padding: 6px 17px 17px; }
@@ -126,7 +145,32 @@ progress::-webkit-progress-value { background: linear-gradient(90deg, #7769dc, #
 .experiment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .map-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 12px 0; }
 .weighted-results .workspace-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); }
-.weighted-table .section-heading { padding-inline: 17px; }
+.tools-panel .weighted-table .section-heading { padding-inline: 17px; }
+.rank-cell { color: var(--muted); width: 1%; }
+.weighted-table .row-arrow { width: 27px; height: 27px; }
+.expand-toggle svg { transition: transform .15s ease; }
+.expand-toggle[aria-expanded=true] { background: #282f41; color: #fff; }
+.expand-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.weighted-table tr.is-open { background: #161b27; }
+.weighted-table tr.detail-row:hover { background: transparent; }
+.detail-row > td { border-top: 0; padding-top: 0; }
+.match-detail { padding: 4px 0 6px; }
+.difference-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.difference-list li { display: grid; grid-template-columns: minmax(70px, .7fr) minmax(0, 1.6fr) minmax(130px, 1fr); gap: 10px; align-items: center; padding: 8px 10px; background: #0f131c; font-size: 12px; }
+.difference-list li.unknown .difference-values { color: var(--muted); }
+.difference-list li.same .difference-note { color: #9fe3c0; }
+.difference-label { color: #aeb7cb; font-weight: 560; }
+.difference-values { color: #e3e7f2; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.difference-values small, .difference-note { color: var(--muted); font-size: 11px; }
+.difference-meter { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #c9d0e0; }
+.difference-meter meter { flex: 1; min-width: 50px; height: 6px; }
+meter::-webkit-meter-bar { background: #292d3b; border: 0; border-radius: 6px; height: 6px; }
+meter::-webkit-meter-optimum-value { background: #6fd3a3; border-radius: 6px; }
+meter::-webkit-meter-suboptimum-value { background: #f2c46d; border-radius: 6px; }
+meter::-webkit-meter-even-less-good-value { background: #ff8f8f; border-radius: 6px; }
+.table-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 17px; border-top: 1px solid var(--line); font-size: 12px; color: #c9d0e0; }
+.table-footer small { color: var(--muted); font-size: 12px; }
+.table-footer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .gap-status { text-transform: capitalize; }
 .gap-map { padding: 14px; }
 .gap-map figcaption { display: grid; gap: 4px; }
@@ -177,8 +221,10 @@ input[type=checkbox] { accent-color: #f9a77e; width: 16px; height: 16px; }
 .analysis-metrics strong { font: 650 24px var(--display); }
 .plot { background: #0e121b; border: 1px solid var(--line); border-radius: 8px; margin: 12px 0; padding: 12px; }
 .plot figcaption { font-size: 13px; font-weight: 620; margin-bottom: 4px; }
-.plot svg { display: block; width: 100%; max-height: 365px; }
-.plot text { font: 11px "Geist Variable", sans-serif; fill: #a7b2c9; }
+.plot-frame { width: 100%; overflow: hidden; }
+.plot svg { display: block; }
+.plot text { font: 11px "Geist Variable", sans-serif; fill: #a7b2c9; font-variant-numeric: tabular-nums; }
+.plot text.axis-label { font-size: 12px; fill: #c9d0e0; }
 .plot line { stroke: #2d3547; }
 .plot polyline { fill: none; stroke: #a692fe; stroke-width: 2; stroke-linejoin: round; }
 .plot circle { fill: #a692fe; }
@@ -204,6 +250,17 @@ input[type=checkbox] { accent-color: #f9a77e; width: 16px; height: 16px; }
   .workspace-grid { grid-template-columns: minmax(0, 1fr); }
   .coverage .bars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .filter-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  /* Two category fields over three numeric ones, instead of four plus a lone field. */
+  .scenario .filter-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .scenario .filter-grid > label { grid-column: span 2; }
+  .scenario .filter-grid > label:nth-child(-n+2) { grid-column: span 3; }
+  /* Weighted form: material on its own row, then the four numbers in two pairs. */
+  .weighted-panel .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .weighted-panel .filter-grid > label:first-child { grid-column: 1 / -1; }
+  .brand { margin-left: 4px; gap: 9px; }
+  .brand-icon { width: 36px; height: 36px; }
+  .brand strong { font-size: 22px; }
+  .brand small { letter-spacing: .04em; font-size: 8.5px; }
 }
 @media (max-width: 740px) {
   .app-shell { display: block; }
@@ -242,13 +299,24 @@ input[type=checkbox] { accent-color: #f9a77e; width: 16px; height: 16px; }
   td:last-child, th:last-child { padding-right: 12px; }
   .record-link { font-size: 11px; }
   .table-header .button { min-height: 34px; padding-inline: 8px; font-size: 10px; }
+  .experiments .title-cell { min-width: 150px; }
+  .results-window .table-scroll { max-height: 65dvh; }
+  .heading-hint { display: none; }
+  .back-to-top { right: 12px; bottom: 10px; }
+  .list-end { padding: 12px 12px 64px; }
+  .difference-list li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .difference-list li > :last-child { grid-column: 1 / -1; }
+  .table-footer { padding-inline: 12px; }
   .tools-panel { padding-inline: 12px; }
   .tool-inputs, .evidence-form { grid-template-columns: 1fr; }
   .analysis-metrics div { padding: 7px; }
   .analysis-metrics strong { font-size: 20px; }
   .page-heading { margin: 5px 0 16px; }
 }
-@media (max-width: 370px) {
+@media (max-width: 480px) {
+  /* The page name stays; the "Research workspace" prefix crowds the status pill. */
   .breadcrumb > span, .crumb-chevron { display: none; }
+}
+@media (max-width: 370px) {
   .navigation a svg { display: none; }
 }

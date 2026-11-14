@@ -48,7 +48,23 @@ def analyze_scenario(catalog_mode, params):
             finally:
                 plt.close(figure)
 
-    matches = json.loads(ranked[["id", "title", "campaign", "material", "known_conditions",
-                                "similarity"]].to_json(orient="records"))
-    return {"mode": catalog_mode, "scenario": query, "matches": matches, "gap": gap, "mapImage": image,
+    return {"mode": catalog_mode, "scenario": query, **weighted_matches(ranked),
+            "indexedRecords": len(catalog), "gap": gap, "mapImage": image,
             "mapDimensions": dimensions, "threshold": GAP_THRESHOLD}
+
+
+def weighted_matches(ranked):
+    """Every comparable record in rank order, with per-condition normalized differences.
+
+    A record is comparable when it shares at least one numeric condition with the scenario or
+    uses the same material; the rest are counted, not listed. The page reveals rows in steps.
+    """
+    comparable = ranked[(ranked["known_conditions"] > 0) | ranked["same_material"]]
+    columns = ["id", "title", "campaign", "material", "known_conditions", "similarity", "same_material",
+               *(f"d_{field}" for field in FEATURES)]
+    matches = []
+    for row in json.loads(comparable[columns].to_json(orient="records")):
+        row["sameMaterial"] = row.pop("same_material")
+        row["differences"] = {field: row.pop(f"d_{field}") for field in FEATURES}
+        matches.append(row)
+    return {"matches": matches, "totalMatches": len(ranked), "notComparable": len(ranked) - len(comparable)}
