@@ -1,6 +1,6 @@
 # NASA Physical Sciences Informatics source files
 
-- [PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117) contains 16 files from the investigation file browser, including analyzed CSVs, the data workbook, presentations, the dissertation, and the metadata ZIP.
+- [PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117) contains nine individually preprocessed CSVs in [preprocessed data](PSI-117/preprocessed%20data/), along with the NASA data workbook, presentations, dissertation, and metadata ZIP. Each cleaned CSV preserves source coordinates and raw values alongside standardized features and applicable quality flags.
 - [PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62) contains the single metadata ZIP listed in the investigation file browser.
 
 These files are source material for research catalog curation.
