@@ -91,7 +91,7 @@ p { line-height: 1.55; }
 .section-heading { display: flex; align-items: center; gap: 10px; padding: 16px 17px; }
 .section-heading h2 { font: 650 19px/1.18 var(--display); letter-spacing: -.024em; }
 .table-header { justify-content: space-between; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { position: relative; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 12px; text-align: left; }
 thead th { font-weight: 570; color: #aeb7cb; white-space: nowrap; background: #151a25; }
 td, th { padding: 10px 11px; border-top: 1px solid var(--line); }
