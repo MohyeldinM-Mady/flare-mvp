@@ -61,46 +61,33 @@ const analysisRoutes = {
   POST: ['/api/analysis/video', '/api/analysis/literature'],
 };
 
-// The built React app (npm run build -> dist/) takes priority; public/ is the no-build fallback.
+// Production serves the built React app (npm run build -> dist/). Development (--dev) uses Vite instead.
 const builtTypes = { css: 'text/css', js: 'text/javascript', jpg: 'image/jpeg', woff2: 'font/woff2' };
-const publicAssets = {
-  '/': ['index.html', 'text/html'],
-  '/app.js': ['app.js', 'text/javascript'],
-  '/fields.js': ['fields.js', 'text/javascript'],
-  '/styles.css': ['styles.css', 'text/css'],
-};
-async function readAsset(relativeUrl) {
-  try { return await readFile(new URL(relativeUrl, import.meta.url)); }
-  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-}
-async function serveDashboard(route, response) {
-  const built = /^\/assets\/[\w.-]+\.(css|js|jpg|woff2)$/.exec(route);
-  if (route === '/' || built) {
-    const content = await readAsset(`../dist/${built ? route.slice(1) : 'index.html'}`);
-    if (content) {
-      response.writeHead(200, {
-        'Content-Type': built ? builtTypes[built[1]] : 'text/html; charset=utf-8',
-        'Cache-Control': built ? 'public, max-age=31536000, immutable' : 'no-cache',
-      });
-      response.end(content);
-      return true;
-    }
+async function serveBuild(route, response) {
+  const asset = /^\/assets\/[\w.-]+\.(css|js|jpg|woff2)$/.exec(route);
+  if (route !== '/' && !asset) return false;
+  let content;
+  try { content = await readFile(new URL(`../dist/${asset ? route.slice(1) : 'index.html'}`, import.meta.url)); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    if (route === '/') throw new HttpError(503, 'React dashboard is not built. Run npm run build before npm start, or use npm run dev.');
+    return false;
   }
-  if (!Object.hasOwn(publicAssets, route)) return false;
-  const [file, type] = publicAssets[route];
-  const content = await readAsset(`../public/${file}`);
-  if (!content) return false;
-  response.writeHead(200, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-cache' });
+  response.writeHead(200, {
+    'Content-Type': asset ? builtTypes[asset[1]] : 'text/html; charset=utf-8',
+    'Cache-Control': asset ? 'public, max-age=31536000, immutable' : 'no-cache',
+  });
   response.end(content);
   return true;
 }
 export async function createFlareServer({
-  mode = process.env.FLARE_MODE || 'research', dataDir,
+  mode = process.env.FLARE_MODE || 'research', dataDir, development = false,
   corsOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
     .split(',').map((value) => value.trim()).filter(Boolean),
 } = {}) {
   const repository = await loadRepository({ mode, dataDir });
   const originSet = new Set(corsOrigins);
+  let vite;
   const server = createServer(async (request, response) => {
     const permitted = applyCors(request, response, originSet);
     try {
@@ -152,7 +139,9 @@ export async function createFlareServer({
       if (analysisRoutes[request.method]?.includes(route)) {
         return proxyAnalysis(request, response, route, mode);
       }
-      if (request.method === 'GET' && await serveDashboard(route, response)) return;
+      if (route === '/api' || route.startsWith('/api/')) throw new HttpError(404, 'Route not found.');
+      if (vite) return vite.middlewares(request, response, () => json(response, 404, { error: 'Route not found.' }));
+      if (request.method === 'GET' && await serveBuild(route, response)) return;
       throw new HttpError(404, 'Route not found.');
     } catch (error) {
       if (error instanceof HttpError) return json(response, error.status, {
@@ -161,6 +150,15 @@ export async function createFlareServer({
       return json(response, 500, { error: 'An unexpected server error occurred.' });
     }
   });
+  if (development) {
+    const { createServer: createViteServer } = await import('vite');
+    vite = await createViteServer({
+      // Avoid temporary config modules whose deletion retriggers Node's watcher.
+      configLoader: 'native',
+      server: { middlewareMode: true, hmr: { server } },
+    });
+    server.on('close', () => { void vite.close(); });
+  }
   server.flareRepository = repository; // Accessible for integration tests, not HTTP.
   return server;
 }

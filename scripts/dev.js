@@ -32,7 +32,8 @@ function start(name, command, args, { required }) {
   });
 }
 
-start('web server', process.execPath, ['--watch', 'src/server.js'], { required: true });
+// --dev: the Node server hosts Vite, so the React app hot-reloads on the same port as the API.
+start('web server', process.execPath, ['--watch', 'src/server.js', '--dev'], { required: true });
 start('analysis service', python, ['-m', 'flare_research.api'], { required: false });
 
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => stopAll(0));

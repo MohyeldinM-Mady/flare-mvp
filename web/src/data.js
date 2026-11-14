@@ -1,4 +1,4 @@
-import { fields } from '../../public/fields.js';
+import { fields } from '../../src/fields.js';
 
 export { fields };
 export const fieldKeys = ['gravity', 'fuel', 'oxygenPct', 'pressureKpa', 'airflowCms'];

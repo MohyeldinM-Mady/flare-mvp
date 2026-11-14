@@ -8,9 +8,9 @@
   },
   "scripts": {
     "dev": "node scripts/dev.js",
-    "dev:web": "node --watch src/server.js",
+    "dev:web": "node --watch src/server.js --dev",
     "start": "node src/server.js",
-    "dev:ui": "vite",
+    "dev:ui": "npm run dev",
     "build": "vite build",
     "build:data": "node scripts/build-catalog.js",
     "start:analysis": "python -m flare_research.api",
