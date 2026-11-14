@@ -11,3 +11,17 @@ These files are source material for research catalog curation.
 - [PSI-10 — Flame Design](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10). [Dataset DOI](https://doi.org/10.60555/w4zy-bt45). [Local files](PSI-10/) include the final report, ISA metadata ZIP, and normal and inverse flame test tables.
 
 For additional files, open the NASA investigation page and go to **Data files and documents**. Expand the relevant folder using its folder icon, select the file, and choose **Download**. Use **Preview** when available. Cite the dataset DOI and filename for traceability. The full raw archives are hosted by NASA.
+
+## BASS and Saffire experimental tables
+
+Each folder contains NASA's original experimental table CSV and investigation metadata ZIP.
+
+| Investigation | Files | NASA dataset DOI |
+| --- | --- | --- |
+| BASS-II | [PSI-25](PSI-25/) | [10.60555/4qc4-de67](https://doi.org/10.60555/4qc4-de67) |
+| BASS | [PSI-26](PSI-26/) | [10.60555/58h4-dy80](https://doi.org/10.60555/58h4-dy80) |
+| Saffire I | [PSI-98](PSI-98/) | [10.60555/0t15-1z43](https://doi.org/10.60555/0t15-1z43) |
+| Saffire II | [PSI-99](PSI-99/) | [10.60555/2chp-m469](https://doi.org/10.60555/2chp-m469) |
+| Saffire III | [PSI-100](PSI-100/) | [10.60555/040q-4h36](https://doi.org/10.60555/040q-4h36) |
+
+For raw footage and sensor files, follow the dataset DOI and select individual files under **Data files and documents**. The five full collections total roughly 468 GB. [Saffire IV–VI publications](../nasa-campaigns/SAFFIRE/) are available in the companion report collection.
