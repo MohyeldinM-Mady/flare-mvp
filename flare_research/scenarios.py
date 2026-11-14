@@ -8,6 +8,8 @@ import math
 from flare_research.catalog import load_catalog
 from flare_research.matching import FEATURES, GAP_THRESHOLD, coverage_plot, gap_report, plt, rank
 
+MAX_MATCHES = 50  # The full catalog has ~1000 records; the table shows the closest ones.
+
 
 def analyze_scenario(catalog_mode, params):
     if catalog_mode not in ("demo", "research"):
@@ -48,7 +50,8 @@ def analyze_scenario(catalog_mode, params):
             finally:
                 plt.close(figure)
 
-    matches = json.loads(ranked[["id", "title", "campaign", "material", "known_conditions",
-                                "similarity"]].to_json(orient="records"))
-    return {"mode": catalog_mode, "scenario": query, "matches": matches, "gap": gap, "mapImage": image,
+    matches = json.loads(ranked.head(MAX_MATCHES)[["id", "title", "campaign", "material", "known_conditions",
+                                                  "similarity"]].to_json(orient="records"))
+    return {"mode": catalog_mode, "scenario": query, "matches": matches, "totalMatches": len(ranked),
+            "indexedRecords": len(catalog), "gap": gap, "mapImage": image,
             "mapDimensions": dimensions, "threshold": GAP_THRESHOLD}

@@ -10,7 +10,7 @@ import pandas as pd
 import streamlit as st
 
 from flare_research import droplets, literature, vision
-from flare_research.catalog import DATA, load_catalog
+from flare_research.catalog import DATA, CatalogUnavailable, load_catalog
 from flare_research.matching import FEATURES, GAP_THRESHOLD, coverage_plot, gap_report, rank
 from flare_research.report import research_report
 from matplotlib import pyplot as plt
@@ -232,7 +232,11 @@ def run():
                         format_func=str.capitalize)
     if mode == "demo":
         st.info("Catalog matches, gap maps and reports use fictional demo experiments.")
-    catalog = load_catalog(mode)
+    try:
+        catalog = load_catalog(mode)
+    except CatalogUnavailable as error:
+        st.error(str(error))
+        st.stop()
     query = scenario_form(catalog)
     ranked = rank(catalog, query)
     gap = gap_report(ranked)

@@ -14,6 +14,7 @@ import cv2
 import pandas as pd
 
 from flare_research import droplets, literature, vision
+from flare_research.catalog import CatalogUnavailable
 from flare_research.scenarios import analyze_scenario
 
 MAX_VIDEO_BYTES = 50 * 1024 * 1024
@@ -146,6 +147,8 @@ class AnalysisHandler(BaseHTTPRequestHandler):
             self.send_json(200, result) if result is not None else self.send_json(404, {"error": "Unknown analysis."})
         except (BrokenPipeError, ConnectionResetError):
             return
+        except CatalogUnavailable as error:
+            self.send_json(503, {"error": str(error)})
         except ValueError as error:
             self.send_json(400, {"error": str(error)})
         except Exception:

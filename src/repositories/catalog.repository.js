@@ -11,7 +11,7 @@ import { normalizeFuel, normalizeGravity } from '../utils/normalization.js';
 
 const ADAPTERS = { acme: adaptAcme, bass: adaptBass, saffire: adaptSaffire, psi117: adaptPsi117 };
 
-const defaultDataDir = fileURLToPath(new URL('../../data/', import.meta.url));
+export const defaultDataDir = fileURLToPath(new URL('../../data/', import.meta.url));
 const isHttps = (url) => {
   if (url === null || url === undefined || url === '') return true;
   try { const u = new URL(url); return u.protocol === 'https:' && !u.username && !u.password; }
@@ -73,7 +73,7 @@ export async function loadRepository({ mode = 'research', dataDir = defaultDataD
     if (byId.has(record.id)) throw new Error(`Duplicate experiment ID ${record.id}.`);
     byId.set(record.id, record);
   }
-  return { mode, records, byId, diagnostics: summarizeIngestion(files, records.length, curated.length) };
+  return { mode, dataDir, records, byId, diagnostics: summarizeIngestion(files, records.length, curated.length) };
 }
 
 /**

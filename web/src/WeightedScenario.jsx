@@ -69,7 +69,8 @@ export function WeightedScenario({ catalog, inspect, onResult }) {
         {result.gap.reasons.map((reason) => <p key={reason}>{reason}</p>)}
       </div>
       <div className="workspace-grid">
-        <section className="panel weighted-table"><header className="section-heading"><div><h2>Weighted results</h2><p>Ranked by similarity and reported conditions.</p></div></header>
+        <section className="panel weighted-table"><header className="section-heading"><div><h2>Weighted results</h2><p>Ranked by similarity and reported conditions{result.totalMatches > result.matches.length
+          ? ` · top ${result.matches.length} of ${result.totalMatches} records` : ''}.</p></div></header>
           <div className="table-scroll"><table><thead><tr><th scope="col">Experiment</th><th scope="col">Similarity</th><th scope="col">Conditions</th></tr></thead>
             <tbody>{result.matches.map((match) => <tr key={match.id}>
               <td><button type="button" className="record-link" onClick={() => inspect(catalog.experiments.find(({ id }) => id === match.id))}>{match.title}</button><small>{match.campaign}</small></td>

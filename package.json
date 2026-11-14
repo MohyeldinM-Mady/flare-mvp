@@ -12,6 +12,7 @@
     "start": "node src/server.js",
     "dev:ui": "vite",
     "build": "vite build",
+    "build:data": "node scripts/build-catalog.js",
     "start:analysis": "python -m flare_research.api",
     "test": "node --test \"tests/*.test.js\""
   },

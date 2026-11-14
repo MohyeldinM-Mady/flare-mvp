@@ -25,6 +25,7 @@ Open [http://localhost:3000](http://localhost:3000). The Node server serves the 
 | `npm run dev:web` / `npm start` | Node server only (watch mode / plain) |
 | `npm run start:analysis` | Python analysis service only |
 | `npm run dev:ui` | Vite dev server for frontend work; proxies `/api` to port 3000, so keep the Node server running |
+| `npm run build:data` | Writes the shared catalog export (see below) without starting the server |
 | `npm test` | Node test suite in `tests/` |
 
 The server defaults to the **research** catalog: the curated records in `data/catalog.json` plus every NASA CSV under `data/nasa-psi/` (see [NASA table import](#nasa-table-import)). For the three fictional demo records in `data/demo.json`, set `FLARE_MODE=demo` (PowerShell: `$env:FLARE_MODE = 'demo'`).
@@ -49,7 +50,7 @@ python -m pip install -r requirements-research.txt
 python -m streamlit run flare.py --server.address 127.0.0.1 --server.port 8501
 ```
 
-Open [the research dashboard](http://localhost:8501/). It reads the curated `data/demo.json` and `data/catalog.json` (not the NASA tables the Node app imports) and adds weighted matching, gap maps, and a downloadable Markdown report. Research gravity labels without an exact value are treated as unknown.
+Open [the research dashboard](http://localhost:8501/). It reads the same records as the Node app (`data/demo.json`, or the research export described under [NASA table import](#nasa-table-import), so run `npm run build:data` first) and adds weighted matching, gap maps, and a downloadable Markdown report. Research gravity labels without an exact value are treated as unknown.
 
 - **Ask FLARE** searches the bundled PDFs under `data/nasa-campaigns` and returns page-level excerpts on the first search. Set both `ANTHROPIC_API_KEY` and `FLARE_MODEL` to enable the optional checkbox for sending a question and its retrieved excerpts to Anthropic for a cited answer.
 - **Flame analysis** accepts video uploads and clips placed in `data/videos`. Its threshold-based measurements default to pixels. Supply an image scale to get millimeter-based measurements.
@@ -105,6 +106,8 @@ Import conventions:
 - Axis units come only from a unit stated in the axis label, such as `Time(sec)` → `s`.
 - Every imported record cites the dataset DOI from [the NASA source index](data/nasa-psi/README.md), or the figure's publication DOI for PSI-117. The locator gives the file name plus the test or sample ID and CSV row, and `investigationUrl` links the NASA PSI page.
 - Non-data rows (table notes, flow-visualization entries, the BASS soot-cleaning entry) are skipped with a reason.
+
+**One catalog for Node and Python.** The Node importer is the only code that reads the curated JSON and the NASA tables. On startup the server writes the result, every record without measurement points, to `data/generated/catalog-research.json` (git-ignored). `npm run build:data` writes it without starting the server. The Python analysis service and the Streamlit dashboard read that file, so weighted matching and gap maps use the same records as the API. If the file is missing, or older than `data/catalog.json`, a NASA CSV or the importer code in `src/`, Python returns `503` with instructions instead of analysing a partial catalog. Demo mode reads `data/demo.json` directly. Weighted results list the 50 closest records, with `totalMatches` giving the full count.
 
 `GET /api/diagnostics` lists every CSV with its status:
 
